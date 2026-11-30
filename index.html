@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>INMUEBLES AMIA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f5f1;--card:#fff;--tx:#1f2328;--mut:#6b7280;--bd:#e3e1da;--ac:#1d6b5a;--acbg:#e2f1ed;--warn:#b45309;--warnbg:#fdf0dc;--ok:#15803d;--okbg:#e1f4e7;--bad:#b91c1c;--badbg:#fbe4e4;--rbg:#fde4e4;--rtx:#b91c1c;--nbg:#ffe8d1;--ntx:#c2410c;--ybg:#fdf3b8;--ytx:#92660a;--vbg:#ede4fb;--vtx:#6d28d9}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17191a;--card:#212426;--tx:#e8e8e5;--mut:#9aa0a6;--bd:#34383b;--ac:#5fc4ac;--acbg:#1e3a34;--warn:#f0b35a;--warnbg:#3a2d17;--ok:#6fd08c;--okbg:#1c3626;--bad:#f28b82;--badbg:#3d1f1f;--rbg:#4a2323;--rtx:#f28b82;--nbg:#472a14;--ntx:#fdba74;--ybg:#473f12;--ytx:#fde047;--vbg:#33264f;--vtx:#c4b5fd}}
@@ -275,6 +275,35 @@ tr.tot th{background:var(--head);color:var(--tx);font-size:13px;letter-spacing:.
 .ditem{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;align-items:center}.ditem>select[data-k=elemento]{flex:1 1 200px;width:auto}.ditem>input[data-k=detalle]{flex:2 1 200px;width:auto}.ditem>select[data-k=estado_producto]{flex:1 1 150px;width:auto}
 #ddlg h2{text-transform:none}#dlist td input{min-width:110px}
 @media(max-width:640px){.drow,.drow.d3{grid-template-columns:1fr}.dacts{justify-content:flex-start}}
+/* ===== Estilo AMIA (amia.org.ar): azul institucional #043C91, magenta #D60270, fondo gris azulado,
+   textos en Open Sans y títulos en Roboto, esquinas casi rectas. El botón ◐ sigue cambiando a oscuro. ===== */
+:root:root:root{--bg:#ECF1F2;--card:#FFFFFF;--tx:#111111;--mut:#5B6670;--bd:#D8E0E4;--bd2:#E6ECEE;--head:#F4F7F8;--stripe:#F2F6F7;--ac:#043C91;--onac:#FFFFFF;--acbg:#E2EAF6;--nb:#E9EEF1;--nt:#2B3440;--ok:#178A2C;--okbg:#DDF4E1;--rad:6px;--sh:0 1px 2px rgba(4,60,145,.06);--kpi:#043C91;--kpitx:#FFFFFF;--kpimut:#BCCDEA;--mint:#7EE08F;--orange:#FF8CC6;--amag:#D60270;--agreen:#20B038;--fh:Roboto,"Open Sans","Segoe UI",Arial,sans-serif}
+:root:root[data-skin="oscuro"]{--bg:#0A1220;--card:#111D31;--tx:#EEF2F7;--mut:#9AA8BC;--bd:#22324D;--bd2:#1A2840;--head:#16243B;--stripe:#14223A;--ac:#5B9BF5;--onac:#06142B;--acbg:rgba(91,155,245,.14);--nb:#1A2840;--nt:#DCE4EF;--kpi:#062E6E;--kpitx:#FFFFFF;--kpimut:#9FB6DD;--amag:#FF4FA3;--sh:none}
+body{font-family:"Open Sans","Segoe UI",Verdana,Arial,sans-serif;background:var(--bg)}
+header{border-radius:var(--rad);border:0;border-top:4px solid var(--ac);box-shadow:var(--sh)}
+header h1{font-family:var(--fh);color:var(--ac);text-transform:uppercase;letter-spacing:.02em;font-weight:700}
+:root[data-skin="oscuro"] header h1{color:var(--tx)}
+.ptitle .over{color:var(--amag);font-family:var(--fh)}
+.ptitle .hl{font-family:var(--fh);letter-spacing:-.01em;color:var(--tx)}
+h2,.ttl{font-family:var(--fh);text-transform:uppercase;letter-spacing:.03em;font-weight:700}
+.card,.kc,.col,.col.c0,.col.c1,.col.c2,.col.c3,header,#nav,.gdd summary,.gddm{border-radius:var(--rad)}
+.btn{background:var(--ac);color:var(--onac);border-radius:4px;font-family:var(--fh);font-weight:600;letter-spacing:.01em}
+.btn.s{background:var(--card);color:var(--ac);border:1px solid var(--ac)}
+:root[data-skin="oscuro"] .btn.s{color:var(--tx);border-color:var(--bd)}
+.btn.d{background:var(--card);color:var(--bad);border:1px solid var(--bd)}
+input,select,textarea{border-radius:4px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acbg);border-color:var(--ac)}
+#nav button.on,#dlg nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+:root[data-skin="oscuro"] #nav button.on,:root[data-skin="oscuro"] #dlg nav button.on{background:var(--ac);color:var(--onac)}
+.dtabs button.on{background:var(--ac)!important;color:#fff!important;border-color:var(--ac)!important}
+.kpis .card b,.grid>.card.kpi b,.ring b,.ring text,#dlg>div:first-child>h2{font-family:var(--fh)}
+#up,.dup{background:var(--ac);color:#fff}
+a{color:var(--ac)}.dlink{color:var(--amag)}
+:root #dlg{--bg:#ECF1F2;--card:#FFFFFF;--tx:#111111;--mut:#5B6670;--bd:#D8E0E4;--bd2:#E6ECEE;--head:#F4F7F8;--stripe:#F2F6F7;--ac:#043C91;--onac:#FFFFFF;--acbg:#E2EAF6;--nb:#E9EEF1;--nt:#2B3440}
+:root[data-skin="oscuro"] #dlg{--bg:#0A1220;--card:#111D31;--tx:#EEF2F7;--mut:#9AA8BC;--bd:#22324D;--bd2:#1A2840;--head:#16243B;--stripe:#14223A;--ac:#5B9BF5;--onac:#06142B;--acbg:rgba(91,155,245,.14);--nb:#1A2840;--nt:#DCE4EF}
+/* Donaciones disponibles: línea y dibujo en el verde de AMIA */
+.dficha.dfd-disponible{border-left-color:var(--agreen,#20B038)}.delic svg{color:var(--agreen,#20B038)}
+#ddlg{border-radius:var(--rad)}
 </style></head><body>
 <script>try{if(localStorage.getItem('skin')==='oscuro')document.documentElement.dataset.skin='oscuro'}catch(e){}</script>
 <div id="root"><header><div class="brand"><div class="mwrap noprint"><button class="hamb" data-act="navt" title="Menú" aria-label="Menú"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><nav id="nav"></nav></div><h1>INMUEBLES AMIA</h1></div><button class="srch noprint" id="srch" title="Buscar inmuebles, personas, reparaciones… (Ctrl + K)"><span>🔍 Buscar…</span><kbd>Ctrl K</kbd></button><div class="hdr-r"><button class="skin noprint" data-act="tab" data-v="ini" title="Ir a Inicio" aria-label="Ir a Inicio"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></button><button class="skin noprint" id="skin" title="Modo claro / oscuro" aria-label="Cambiar entre modo claro y oscuro">◐</button><input id="me" placeholder="Tu nombre" title="Se usa en pagos y novedades"><button class="btn s" id="out" style="display:none">Salir</button></div></header><div id="app"></div></div>
