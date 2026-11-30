@@ -719,8 +719,8 @@ function stack(m){
   // La columna de ingresos suma los alquileres en pesos (verde) y los cobrados en dólares pasados a pesos (celeste, arriba)
   const mx=Math.max(1,...m.map(x=>Math.max(x.a+x.b,x.c+(x.cu||0)))),Hh=190,T=18,[ci,cr,ca]=SC();
   return`<svg viewBox="0 0 640 ${Hh+T+30}" width="100%" style="max-width:760px">${m.map((x,i)=>{const ha=x.a/mx*Hh,hb=x.b/mx*Hh,hc=x.c/mx*Hh,hu=(x.cu||0)/mx*Hh,xx=12+i*52,b0=Hh+T;
-    return`<rect x="${xx}" y="${b0-ha-hb}" width="20" height="${hb}" rx="2" fill="${cr}"><title>${x.mes}: reparaciones pagadas ${fmt(x.b)}</title></rect><rect x="${xx}" y="${b0-ha}" width="20" height="${ha}" rx="2" fill="${ci}"><title>${x.mes}: impuestos pagados ${fmt(x.a)}</title></rect><rect x="${xx+22}" y="${b0-hc}" width="20" height="${hc}" rx="2" fill="${ca}"><title>${x.mes}: alquileres cobrados en pesos ${fmt(x.c)}</title></rect>`+
-      (hu?`<rect x="${xx+22}" y="${b0-hc-hu}" width="20" height="${hu}" rx="2" fill="${COLUSD()}"><title>${x.mes}: alquileres cobrados USD ${fnum(x.u)} × $ ${fnum(Math.round(x.tc))} = ${fmt(x.cu)}</title></rect>`:'')+
+    return`<rect x="${xx}" y="${b0-ha-hb}" width="20" height="${hb}" fill="${cr}"><title>${x.mes}: reparaciones pagadas ${fmt(x.b)}</title></rect><rect x="${xx}" y="${b0-ha}" width="20" height="${ha}" fill="${ci}"><title>${x.mes}: impuestos pagados ${fmt(x.a)}</title></rect><rect x="${xx+22}" y="${b0-hc}" width="20" height="${hc}" fill="${ca}"><title>${x.mes}: alquileres cobrados en pesos ${fmt(x.c)}</title></rect>`+
+      (hu?`<rect x="${xx+22}" y="${b0-hc-hu}" width="20" height="${hu}" fill="${COLUSD()}"><title>${x.mes}: alquileres cobrados USD ${fnum(x.u)} × $ ${fnum(Math.round(x.tc))} = ${fmt(x.cu)}</title></rect>`:'')+
       (x.a+x.b?`<text x="${xx+10}" y="${b0-ha-hb-4}" font-size="8.5" text-anchor="middle" fill="currentColor" opacity=".85">${fk(x.a+x.b)}</text>`:'')+
       (x.c+(x.cu||0)?`<text x="${xx+32}" y="${b0-hc-hu-4}" font-size="8.5" font-weight="700" text-anchor="middle" fill="${ca}">${fk(x.c+(x.cu||0))}</text>`:'')+
       // nombre del mes: al pasar el mouse (o tocarlo en el celular) muestra ingresos − egresos de ese mes
