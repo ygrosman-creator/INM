@@ -383,7 +383,7 @@ function anillos(){
   const vig=S.con.filter(vigente),cob=vig.filter(c=>S.cpa.some(z=>z.contrato===c.id&&String(z.periodo).startsWith(m)&&z.pagado===true)).length;
   const ia=new Set(S.imp.filter(i=>impAmia(i)).map(i=>i.id)),im=S.ipe.filter(z=>ia.has(z.impuesto)&&String(z.periodo).startsWith(m)),imp=im.filter(z=>z.pagado===true).length;
   const ry=S.rep.filter(r=>String(r.fechaSol||r.created_at||'').startsWith(y)),rf=ry.filter(r=>estOf(r)===ESTADOS[3]).length;
-  return`<div class="rings">${anillo(0,'alqs','Alquileres cobrados',cob,vig.length,'contratos vigentes · '+mes,'#1FC79A','#2BE0B0')}${anillo(0,'imps','Impuestos pagados',imp,im.length,'que paga AMIA · '+mes,'#F59E0B','#FBBF24')}${anillo(0,'reps','Reparaciones finalizadas',rf,ry.length,'pedidas en '+y,OSCURO()?'#E8E2D6':'#161616',OSCURO()?'#A8A39A':'#4A4744')}</div>`;
+  return`<div class="rings">${anillo(0,'alqs','Alquileres cobrados',cob,vig.length,'contratos vigentes · '+mes,'#20B038','#5BD36F')}${anillo(0,'imps','Impuestos pagados',imp,im.length,'que paga AMIA · '+mes,'#D60270','#FF4FA3')}${anillo(0,'reps','Reparaciones finalizadas',rf,ry.length,'pedidas en '+y,OSCURO()?'#5B9BF5':'#043C91',OSCURO()?'#9FC2F8':'#3D8BD9')}</div>`;
 }
 // Pantalla de inicio: accesos directos (números del mes + reportes rápidos de Informes)
 function vIni(){
@@ -679,11 +679,11 @@ function vAlqs(){
 const PAL=['#1d6b5a','#c2410c','#2563eb','#92660a','#6d28d9','#b91c1c','#0e7490','#4d7c0f','#9d174d','#475569'];
 const PAL_V=['#22D3EE','#A78BFA','#FB7185','#34D399','#FBBF24','#F472B6','#60A5FA','#2DD4BF','#FB923C','#94A3B8'];
 const OSCURO=()=>document.documentElement.dataset.skin==='oscuro';
-// Paleta del diseño editorial: verde menta, naranja, negro (o crema en oscuro), violeta, rojo, celeste…
-const PAL_E=()=>['#1FC79A','#F59E0B',OSCURO()?'#E8E2D6':'#161616','#7C6AE6','#EF4444','#38BDF8','#A8A39A','#84CC16','#EC4899','#8B5E3C'];
+// Paleta AMIA: azul institucional, magenta, verde, azul claro, rojo, amarillo, gris…
+const PAL_E=()=>[OSCURO()?'#5B9BF5':'#043C91','#D60270','#20B038','#3D8BD9','#FC1F43','#F2A900','#7A8899','#0B8F7A','#8E3FB8','#073E7E'];
 const PALx=()=>PAL_E();
-// colores del gráfico ingresos vs. egresos: impuestos (obispo claro), reparaciones (negro / gris claro), alquileres (verde menta)
-const SC=()=>['#B57EDC',OSCURO()?'#A8A39A':'#161616','#1FC79A'];
+// colores del gráfico ingresos vs. egresos (AMIA): impuestos magenta, reparaciones azul, alquileres verde
+const SC=()=>['#D60270',OSCURO()?'#5B9BF5':'#043C91','#20B038'];
 const fk=v=>{v=+v||0;const a=Math.abs(v);return a>=1e6?(v/1e6).toFixed(a>=1e7?0:1).replace('.',',')+' M':a>=1e3?Math.round(v/1e3)+' k':String(Math.round(v))};
 function donut(items){
   const tot=sum(items,x=>x.value)||1,cx=90,cy=90,R=72,r=44;let a0=-Math.PI/2,out='';
@@ -732,7 +732,7 @@ function stack(m){
 const GSECS=[['kpi','Números principales'],['cartera','Estado de la cartera'],['ie','Ingresos vs. egresos'],['venc','Vencimientos de contratos'],['legal','Alertas legales']];let GSEL=new Set(GSECS.map(x=>x[0])),GDD=false;
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('gdd'))GDD=e.target.open},true);
 document.addEventListener('click',e=>{if(GDD&&!e.target.closest('.gdd')){GDD=false;document.querySelectorAll('details.gdd[open]').forEach(d=>d.open=false)}},true);
-const TCX={d:null,loading:false,err:null},COL_USD='#0E8F6C';
+const TCX={d:null,loading:false,err:null},COL_USD='#127A25';
 async function loadTC(force){
   if(TCX.loading||(TCX.d&&!force))return;TCX.loading=true;
   try{const k='tcbna-'+today();let d=null;if(!force){try{d=JSON.parse(sessionStorage.getItem(k)||'null')}catch(e){}}
