@@ -702,7 +702,7 @@ function hbar(items,f){
 // Resumen de un mes del gráfico (HTML del cartelito)
 function resMes(x,i){
   const P=v=>'$ '+fnum(Math.round(v)),ing=x.c+(x.cu||0),eg=x.a+x.b,res=ing-eg,L=(t,v,c='')=>`<tr${c?` class="${c}"`:''}><td>${t}</td><td>${v}</td></tr>`;
-  return`<b>${MESES[i]}</b><table>`+L('Alquileres en pesos',P(x.c))+(x.u?L(`Alquileres en dólares (USD ${fnum(Math.round(x.u))}${x.tc?' × $ '+fnum(x.tc):''})`,x.tc?P(x.cu):'sin cotización'):'')+L('Total ingresos',P(ing),'s')+
+  return`<b>${MESES[+String(x.k).slice(5,7)-1]||x.mes}</b><table>`+L('Alquileres en pesos',P(x.c))+(x.u?L(`Alquileres en dólares (USD ${fnum(Math.round(x.u))}${x.tc?' × $ '+fnum(x.tc):''})`,x.tc?P(x.cu):'sin cotización'):'')+L('Total ingresos',P(ing),'s')+
     L('Impuestos pagados',P(x.a))+L('Arreglos pagados',P(x.b))+L('Total egresos',P(eg),'s')+L('Ingresos − egresos',`<span class="${res<0?'neg':'pos'}">${P(res)}</span>`,'r')+'</table>';
 }
 // Cartelito flotante para [data-gtip]: con mouse aparece al pasar por encima; en el celular, al tocar (y se cierra tocando afuera)
