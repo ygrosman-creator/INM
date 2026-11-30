@@ -606,7 +606,7 @@ function drawPer(){
   <div class="bar2" style="margin-top:8px;align-items:center">${PS('id="pvprop"','')}<select id="pvtipo">${opts(OPC('vinculo'),'','Vínculo…')}</select><button class="btn s" data-act="vinper">Vincular</button></div>
   <div class="bar2" style="margin-top:12px">${DEL('per',x.id,'Eliminar persona')}</div>`;
 }
-const CC_PER=[['Inquilinos','#1FC79A',/inquilin/],['Comodatarios','#8B5CF6',/comodat/],['Donantes','#3B82F6',/donant/],['Testadores y herederos','#F59E0B',/testad|hered|benefic/],['Garantes','#0EA5E9',/garant/]],CC_PER_OTRO='#94A3B8';
+const CC_PER=[['Inquilinos','#043C91',/inquilin/],['Comodatarios','#D60270',/comodat/],['Donantes','#20B038',/donant/],['Testadores y herederos','#FC1F43',/testad|hered|benefic/],['Garantes','#3D8BD9',/garant/]],CC_PER_OTRO='#7A8899';
 const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const grpPer=x=>{const vs=S.vin.filter(v=>v.persona===x.id).map(v=>nrm(v.vinculo));return CC_PER.find(([,,re])=>vs.some(v=>re.test(v)))};
 const colPer=x=>{const g=grpPer(x);return g?g[1]:CC_PER_OTRO};
