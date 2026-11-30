@@ -795,8 +795,9 @@ function vGraf(){
   const top=cur=>vig.filter(c=>(c.moneda==='USD')===(cur==='USD')&&c.monto).sort((a,b)=>b.monto-a.monto).slice(0,8).map(c=>({label:((by(S.prop,c.inmueble)||{}).direccion||'—').slice(0,34),value:+c.monto}));
   const monedaCpa=z=>(by(S.con,z.contrato)||{}).moneda==='USD'?'USD':'ARS';
   // Ingresos vs. egresos: solo lo pagado. Si un mes de alquiler está pagado pero sin importe cargado, se toma el alquiler del contrato.
-  // No se suman los impuestos del edificio de Lope de Vega 2772 (pedido del usuario). Las unidades con piso/depto sí.
-  const ieExcl=i=>{const d=String((by(S.prop,(i||{}).inmueble)||{}).direccion||'').toUpperCase();return/LOPE\s+DE\s+VEGA\s+2772/.test(d)&&!/\d\s*[°º]|\bPISO\b|\bDTO\b|\bDEPTO\b|\bUF\s*\d/.test(d)};
+  // No se suman los impuestos de Lope de Vega 2772 (edificio ni departamentos: los pagan los inquilinos),
+  // salvo el 1° C, que lo paga AMIA (pedido del usuario).
+  const ieExcl=i=>{const d=String((by(S.prop,(i||{}).inmueble)||{}).direccion||'').toUpperCase();return/LOPE\s+DE\s+VEGA\s+2772/.test(d)&&!/\b1\s*[°º]?\s*C\b/.test(d)};
   const impCpa=z=>z.importe!=null&&z.importe!==''?+z.importe:+((by(S.con,z.contrato)||{}).monto||0);
   const meses=MESES.map((mm,i)=>{const k=y+'-'+String(i+1).padStart(2,'0'),cp=S.cpa.filter(z=>String(z.periodo).startsWith(k)&&z.pagado===true);return{mes:mm.slice(0,3),a:sum(S.ipe.filter(z=>String(z.periodo).startsWith(k)&&z.pagado===true&&impAmia(by(S.imp,z.impuesto)||{})&&!ieExcl(by(S.imp,z.impuesto))),z=>z.importe),b:sum(S.pag.filter(z=>String(z.fecha||'').startsWith(k)),z=>z.monto),c:sum(cp.filter(z=>monedaCpa(z)==='ARS'),impCpa),u:sum(cp.filter(z=>monedaCpa(z)==='USD'),impCpa),k}});
   // dólares a pesos con el tipo de cambio del Banco Central (promedio del mes)
