@@ -306,10 +306,14 @@ a{color:var(--ac)}.dlink{color:var(--amag)}
 .ofic{margin-bottom:8px;border-left:5px solid var(--ac);padding:10px 14px}.ofil{margin-top:8px;border-top:1px solid var(--bd2)}
 .ofih{display:flex;align-items:flex-start;gap:12px;cursor:pointer}.ofih:hover .ofit{text-decoration:underline}.ofit{font-size:16px;display:block;margin-top:2px}
 .ofiar{color:var(--ac);font-size:18px;flex:none;line-height:1}
-.ofi2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}@media(max-width:700px){.ofi2{grid-template-columns:1fr}}
+.ofi2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:8px}@media(max-width:700px){.ofi2{grid-template-columns:1fr}}
 /* Las dos columnas arrancan alineadas: título de igual alto y dos renglones de datos de igual alto */
 .ofibox>.ofisecT{min-height:22px;display:flex;align-items:center}.ofimeta{line-height:22px}.ofimeta>div{min-height:22px}
-.ofitx{margin-top:8px!important}.ofiprev{margin:8px 0 10px}.ofiprev .pvbar:first-child{margin-top:0}.ofiprev canvas{display:block;border:1px solid var(--bd);border-radius:4px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.ofitx{margin-top:8px!important}.ofiprev{margin:8px 0 0}.ofiprev canvas{margin:0}
+.ofiadjrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ofibox .pvbar{display:inline-flex;align-items:center;gap:6px;margin:0}.ofibox .pvbar button{border:1px solid var(--ac);background:var(--card);color:var(--ac);border-radius:4px;padding:0 7px;font-size:10px;line-height:18px;cursor:pointer}
+.ofibox .pvbar button[disabled]{opacity:.3;cursor:default}.ofibox .pvn{font-size:12px;font-weight:700;min-width:38px;text-align:center}
+.ofibox .pvbot{display:flex;justify-content:flex-end;margin-top:10px;min-height:22px}.ofiprev canvas{display:block;border:1px solid var(--bd);border-radius:4px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .pvbar{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}.pv canvas+.pvbar{margin:6px 0 0}.pvbar .btn{padding:4px 12px}.pvbar .btn[disabled]{opacity:.35;cursor:default}.pvn{font-weight:700;min-width:60px;text-align:center}.ofiprev img{max-width:100%;max-height:380px;border:1px solid var(--bd);border-radius:4px;display:block}
 .ofibox{background:var(--stripe);border:1px solid var(--bd2);border-radius:6px;padding:10px 12px}
 .ofisecT{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ac);margin-bottom:6px}
@@ -712,24 +716,26 @@ async function ofiPrevLoad(){
   for(const el of document.querySelectorAll('.ofiprev[data-prev]:not([data-ok])')){el.dataset.ok='1';const u=el.dataset.prev,path=u.replace(/^sb:/,'');let c=PREV_URL.get(path);
     if(!c||c.t<Date.now()){try{const r=await sb.storage.from('adjuntos').createSignedUrl(path,3600);if(r.error||!r.data||!r.data.signedUrl)throw r.error||new Error('sin enlace');c={u:r.data.signedUrl,t:Date.now()+50*60e3};PREV_URL.set(path,c)}catch(e){el.innerHTML='<span class="mut">No se pudo mostrar la vista previa. Abrí el archivo con el enlace de arriba.</span>';continue}}
     if(el.dataset.tipo!=='pdf'){el.innerHTML=`<a href="#" data-sign="${esc(u)}"><img src="${esc(c.u)}" alt="Vista previa del oficio" onload="ofiIgualar(this.closest('.ofiprev'))"></a>`;continue}
-    el.innerHTML='<div class="pv"><div class="pvbar"><button type="button" class="btn s" data-pv="-1" aria-label="Página anterior">◀</button><span class="pvn">…</span><button type="button" class="btn s" data-pv="1" aria-label="Página siguiente">▶</button></div><canvas></canvas><div class="pvbar"><button type="button" class="btn s" data-pv="-1" aria-label="Página anterior">◀</button><span class="pvn">…</span><button type="button" class="btn s" data-pv="1" aria-label="Página siguiente">▶</button></div></div>';
+    el.innerHTML='<canvas></canvas>';
     try{let d=PREV_DOC.get(path);if(!d){const lib=await pdfLib();d={doc:await lib.getDocument({url:c.u}).promise,pg:1};PREV_DOC.set(path,d)}el._pv=d;await pvDraw(el)}
     catch(e){el.innerHTML='<span class="mut">No se pudo mostrar la vista previa. Abrí el archivo con el enlace de arriba.</span>'}}
 }
-// El recuadro blanco de la respuesta tiene EXACTAMENTE el alto de la vista previa del oficio (si el texto es más largo, se desplaza adentro)
+// Botones chicos para pasar de hoja: uno arriba (en el renglón del adjunto, a la derecha) y otro abajo (a la altura de la confirmación de recepción)
+const PVBAR=c=>`<span class="pvbar ${c}" style="display:none"><button type="button" data-pv="-1" aria-label="Página anterior">◀</button><span class="pvn">…</span><button type="button" data-pv="1" aria-label="Página siguiente">▶</button></span>`;
+// El recuadro blanco de la respuesta tiene EXACTAMENTE el tamaño de la hoja de la vista previa (si el texto es más largo, se desplaza adentro)
 function ofiIgualar(pv){if(!pv)return;const g=pv.closest('.ofi2'),tx=g&&g.querySelector('.ofitx');if(!tx)return;const p=g.querySelector('.ofiprev');
   tx.style.height='';tx.style.overflowY='';tx.style.boxSizing='border-box';const h=p.getBoundingClientRect().height,top=p.getBoundingClientRect().top-tx.getBoundingClientRect().top;if(h>40){tx.style.height=Math.round(h+top)+'px';tx.style.overflowY='auto'}}
 addEventListener('resize',()=>document.querySelectorAll('.ofi2 .ofiprev').forEach(p=>{if(p._pv)pvDraw(p);else ofiIgualar(p)}));
-// Visor de PDF: la hoja completa, de a una, con ◀ 1 / 2 ▶ (PDF.js, se carga solo la primera vez)
+// Visor de PDF: la hoja completa, de a una (PDF.js, se carga solo la primera vez)
 const PREV_DOC=new Map();let PDFJS=null;
 function pdfLib(){if(PDFJS)return PDFJS;const B='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
   PDFJS=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=B+'pdf.min.js';s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=B+'pdf.worker.min.js';ok(window.pdfjsLib)};s.onerror=()=>{PDFJS=null;ko(new Error('No se pudo cargar el visor'))};document.head.appendChild(s)});return PDFJS}
 async function pvDraw(el){const d=el._pv;if(!d)return;const n=d.doc.numPages;d.pg=Math.min(Math.max(1,d.pg),n);
-  const page=await d.doc.getPage(d.pg),cv=el.querySelector('canvas'),w=Math.max(200,el.clientWidth-2),v1=page.getViewport({scale:1}),sc=w/v1.width,dpr=window.devicePixelRatio||1,vp=page.getViewport({scale:sc*dpr});
+  const page=await d.doc.getPage(d.pg),cv=el.querySelector('canvas'),g2=el.closest('.ofi2'),tx2=g2&&g2.querySelector('.ofitx'),w=Math.max(200,Math.min(el.clientWidth,tx2?Math.round(tx2.getBoundingClientRect().width):1e4)),v1=page.getViewport({scale:1}),sc=w/v1.width,dpr=window.devicePixelRatio||1,vp=page.getViewport({scale:sc*dpr});
   cv.width=vp.width;cv.height=vp.height;cv.style.width=w+'px';cv.style.height=(vp.height/dpr)+'px';
-  await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;ofiIgualar(el);
-  el.querySelectorAll('.pvn').forEach(x=>x.textContent=d.pg+' / '+n);el.querySelectorAll('[data-pv="-1"]').forEach(x=>x.disabled=d.pg<=1);el.querySelectorAll('[data-pv="1"]').forEach(x=>x.disabled=d.pg>=n);el.querySelectorAll('.pvbar').forEach(x=>x.style.display=n>1?'':'none')}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b)return;e.preventDefault();e.stopPropagation();const el=b.closest('.ofiprev');if(el&&el._pv){const abajo=b.closest('.pvbar')===el.querySelector('canvas+.pvbar');el._pv.pg+=+b.dataset.pv;pvDraw(el).then(()=>{if(abajo)el.scrollIntoView({block:'start',behavior:'smooth'})})}},true);
+  if(el._task)try{el._task.cancel()}catch(x){}const tk=page.render({canvasContext:cv.getContext('2d'),viewport:vp});el._task=tk;try{await tk.promise}catch(x){if(x&&x.name==='RenderingCancelledException')return;throw x}if(el._task===tk)el._task=null;ofiIgualar(el);{const tw=tx2&&Math.round(tx2.getBoundingClientRect().width),cw=Math.round(cv.getBoundingClientRect().width);if(tw&&Math.abs(tw-cw)>1&&!el._re){el._re=1;try{await pvDraw(el)}finally{el._re=0}return}}
+  const box=el.closest('.ofibox')||el;box.querySelectorAll('.pvn').forEach(x=>x.textContent=d.pg+' / '+n);box.querySelectorAll('[data-pv="-1"]').forEach(x=>x.disabled=d.pg<=1);box.querySelectorAll('[data-pv="1"]').forEach(x=>x.disabled=d.pg>=n);box.querySelectorAll('.pvbar').forEach(x=>x.style.display=n>1?'':'none')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b)return;e.preventDefault();e.stopPropagation();const box=b.closest('.ofibox'),el=box&&box.querySelector('.ofiprev');if(el&&el._pv){const abajo=!!b.closest('.pvbot');el._pv.pg+=+b.dataset.pv;pvDraw(el).then(()=>{if(abajo)box.scrollIntoView({block:'start',behavior:'smooth'})})}},true);
 const OFI_ED=()=>ROL==='admin'||ROL==='editor';
 const ofiTxt=o=>nrm([o.tema,o.respuesta,o.enviada_desde,o.notas,o.por,fd(o.fecha_ingreso),fd(o.fecha_respuesta),...(o.adjuntos||[]).map(a=>a.name)].join(' '));
 function vOfi(){
@@ -744,8 +750,8 @@ function vOfi(){
     <div class="ofi2">
       <div class="ofibox"><div class="ofisecT">Oficio recibido</div>
         <div class="ofimeta"><div><span class="mut">Ingresó el</span> <b>${o.fecha_ingreso?fd(o.fecha_ingreso):'—'}</b></div>
-        <div>${(o.adjuntos||[]).length?(o.adjuntos||[]).map(a=>'📎 '+att(a)).join(' &nbsp; '):'<span class="mut">Sin archivo adjunto</span>'}</div></div>
-        ${(o.adjuntos||[]).filter(ofiPrevOk).map(a=>`<div class="ofiprev" data-prev="${esc(a.url)}" data-tipo="${ofiPrevOk(a)}"><span class="mut">Cargando vista previa…</span></div>`).join('')}</div>
+        <div class="ofiadjrow"><span>${(o.adjuntos||[]).length?(o.adjuntos||[]).map(a=>'📎 '+att(a)).join(' &nbsp; '):'<span class="mut">Sin archivo adjunto</span>'}</span>${(o.adjuntos||[]).some(ofiPrevOk)?PVBAR('pvtop'):''}</div></div>
+        ${(()=>{const a=(o.adjuntos||[]).find(ofiPrevOk);return a?`<div class="ofiprev" data-prev="${esc(a.url)}" data-tipo="${ofiPrevOk(a)}"><span class="mut">Cargando vista previa…</span></div>${PVBAR('pvbot')}`:''})()}</div>
       <div class="ofibox"><div class="ofisecT" style="display:flex;justify-content:space-between;align-items:center">Respuesta${o.respuesta?`<span class="ofifz" title="Tamaño de la letra de la respuesta"><button type="button" data-act="ofifz" data-d="-1" aria-label="Letra más chica">A−</button><button type="button" data-act="ofifz" data-d="1" aria-label="Letra más grande">A+</button></span>`:''}</div>${resp(o)||o.enviada_desde?`
         <div class="ofimeta"><div><span class="mut">Fecha:</span> <b>${o.fecha_respuesta?fd(o.fecha_respuesta):'—'}</b></div>
         <div>${o.enviada_desde?`<span class="mut">Enviada desde:</span> <b>${esc(o.enviada_desde)}</b>`:''}</div></div>
