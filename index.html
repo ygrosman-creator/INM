@@ -307,7 +307,9 @@ a{color:var(--ac)}.dlink{color:var(--amag)}
 .ofih{display:flex;align-items:flex-start;gap:12px;cursor:pointer}.ofih:hover .ofit{text-decoration:underline}.ofit{font-size:16px;display:block;margin-top:2px}
 .ofiar{color:var(--ac);font-size:18px;flex:none;line-height:1}
 .ofi2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}@media(max-width:700px){.ofi2{grid-template-columns:1fr}}
-.ofiprev{margin:6px 0 10px}.ofiprev canvas{display:block;border:1px solid var(--bd);border-radius:4px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+/* Las dos columnas arrancan alineadas: título de igual alto y dos renglones de datos de igual alto */
+.ofibox>.ofisecT{min-height:22px;display:flex;align-items:center}.ofimeta{line-height:22px}.ofimeta>div{min-height:22px}
+.ofitx{margin-top:8px!important}.ofiprev{margin:8px 0 10px}.ofiprev .pvbar:first-child{margin-top:0}.ofiprev canvas{display:block;border:1px solid var(--bd);border-radius:4px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .pvbar{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}.pv canvas+.pvbar{margin:6px 0 0}.pvbar .btn{padding:4px 12px}.pvbar .btn[disabled]{opacity:.35;cursor:default}.pvn{font-weight:700;min-width:60px;text-align:center}.ofiprev img{max-width:100%;max-height:380px;border:1px solid var(--bd);border-radius:4px;display:block}
 .ofibox{background:var(--stripe);border:1px solid var(--bd2);border-radius:6px;padding:10px 12px}
 .ofisecT{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ac);margin-bottom:6px}
@@ -735,11 +737,13 @@ function vOfi(){
   const uno=(o,n,tot)=>`<div class="ofi1${q.length&&ok(o)?' hit':''}">
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:start;flex-wrap:wrap"><div><b>${tot>1?`Oficio ${n} de ${tot} · `:''}Ingresó el ${o.fecha_ingreso?fd(o.fecha_ingreso):'—'}</b> ${est(o)}</div>${ed?`<button class="btn x" data-act="ofied" data-id="${o.id}">Editar</button>`:''}</div>
     <div class="ofi2">
-      <div class="ofibox"><div class="ofisecT">Oficio recibido</div><div><span class="mut">Ingresó el</span> <b>${o.fecha_ingreso?fd(o.fecha_ingreso):'—'}</b></div>
-        <div style="margin-top:6px">${(o.adjuntos||[]).length?(o.adjuntos||[]).map(a=>'📎 '+att(a)+(ofiPrevOk(a)?`<div class="ofiprev" data-prev="${esc(a.url)}" data-tipo="${ofiPrevOk(a)}"><span class="mut">Cargando vista previa…</span></div>`:'')).join(''):'<span class="mut">Sin archivo adjunto</span>'}</div></div>
+      <div class="ofibox"><div class="ofisecT">Oficio recibido</div>
+        <div class="ofimeta"><div><span class="mut">Ingresó el</span> <b>${o.fecha_ingreso?fd(o.fecha_ingreso):'—'}</b></div>
+        <div>${(o.adjuntos||[]).length?(o.adjuntos||[]).map(a=>'📎 '+att(a)).join(' &nbsp; '):'<span class="mut">Sin archivo adjunto</span>'}</div></div>
+        ${(o.adjuntos||[]).filter(ofiPrevOk).map(a=>`<div class="ofiprev" data-prev="${esc(a.url)}" data-tipo="${ofiPrevOk(a)}"><span class="mut">Cargando vista previa…</span></div>`).join('')}</div>
       <div class="ofibox"><div class="ofisecT" style="display:flex;justify-content:space-between;align-items:center">Respuesta${o.respuesta?`<span class="ofifz" title="Tamaño de la letra de la respuesta"><button type="button" data-act="ofifz" data-d="-1" aria-label="Letra más chica">A−</button><button type="button" data-act="ofifz" data-d="1" aria-label="Letra más grande">A+</button></span>`:''}</div>${resp(o)||o.enviada_desde?`
-        <div><span class="mut">Fecha:</span> <b>${o.fecha_respuesta?fd(o.fecha_respuesta):'—'}</b></div>
-        ${o.enviada_desde?`<div><span class="mut">Enviada desde:</span> <b>${esc(o.enviada_desde)}</b></div>`:''}
+        <div class="ofimeta"><div><span class="mut">Fecha:</span> <b>${o.fecha_respuesta?fd(o.fecha_respuesta):'—'}</b></div>
+        <div>${o.enviada_desde?`<span class="mut">Enviada desde:</span> <b>${esc(o.enviada_desde)}</b>`:''}</div></div>
         ${o.respuesta?`<div class="ofitx">${esc(o.respuesta)}</div>`:''}
         <label class="ofiok${o.recepcion_confirmada?' si':''}"><input type="checkbox" data-ofirec="${o.id}" ${o.recepcion_confirmada?'checked':''} ${ed?'':'disabled'}> <span><b>Confirmación de recepción</b>${o.recepcion_confirmada?'':'<br><span class="mut">Pendiente</span>'}</span></label>`
         :'<span class="mut">Todavía no se respondió.</span>'}</div>
