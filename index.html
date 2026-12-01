@@ -304,14 +304,14 @@ a{color:var(--ac)}.dlink{color:var(--amag)}
 :root[data-skin="oscuro"] #dlg{--bg:#0A1220;--card:#111D31;--tx:#EEF2F7;--mut:#9AA8BC;--bd:#22324D;--bd2:#1A2840;--head:#16243B;--stripe:#14223A;--ac:#5B9BF5;--onac:#06142B;--acbg:rgba(91,155,245,.14);--nb:#1A2840;--nt:#DCE4EF}
 /* Encabezado estilo amia.org.ar: barra azul con las fechas, franja celeste con menú y logo */
 #topbar{background:#043C91;color:#fff;font-size:12.5px;font-weight:600;font-family:"Open Sans",Arial,sans-serif}
-#topbar .tbin{max-width:1180px;margin:0 auto;padding:7px 16px;display:flex;gap:34px;flex-wrap:wrap}#topbar .tbn{color:#8FC1FF}
+#topbar .tbin{max-width:1180px;margin:0 auto;padding:7px 16px;display:flex;gap:34px;flex-wrap:wrap}html,body{overflow-x:clip}
 :root:root #root{padding-top:0}
-:root:root header{--hdrbg:#DFE9F0;background:var(--hdrbg);box-shadow:0 0 0 100vmax var(--hdrbg);clip-path:inset(0 -100vmax);border:0;border-radius:0;padding:12px 0;margin-bottom:16px}
+:root:root header{--hdrbg:#DFE9F0;background:transparent;box-shadow:none;position:relative;z-index:20;border:0;border-radius:0;padding:12px 0;margin-bottom:16px}:root:root header:before{content:"";position:absolute;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);background:var(--hdrbg);z-index:-1}
 :root:root[data-skin="oscuro"] header{--hdrbg:#0F1C33}
 header .brand{display:flex;align-items:center;gap:14px}
 header h1.logo{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;line-height:1}
 header h1.logo img{height:54px;width:auto;display:block}
-header h1.logo span{font-family:var(--fh);font-size:13px;font-weight:700;letter-spacing:.16em;color:#043C91;text-transform:uppercase}
+header h1.logo span{font-family:var(--fh);font-size:13px;font-weight:800;letter-spacing:.16em;color:#043C91;text-transform:uppercase;white-space:nowrap;display:block}
 :root[data-skin="oscuro"] header h1.logo img{background:#ECF1F2;border-radius:6px;padding:4px 8px}:root[data-skin="oscuro"] header h1.logo span{color:#EEF2F7}
 @media(max-width:640px){header h1.logo img{height:40px}header h1.logo span{font-size:11px}}
 /* Oficios: una tarjeta por tema, con los oficios de la cadena uno abajo del otro */
@@ -330,7 +330,12 @@ header h1.logo span{font-family:var(--fh);font-size:13px;font-weight:700;letter-
 .ofibox{background:var(--stripe);border:1px solid var(--bd2);border-radius:6px;padding:10px 12px}
 .ofisecT{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ac);margin-bottom:6px}
 .ofitx{font-size:var(--ofifz,13px);line-height:1.45;white-space:pre-wrap;margin-top:8px;padding:8px 10px;background:var(--card);border:1px solid var(--bd2);border-radius:4px}
-.btn.s.ofiaddb{font-size:12px;padding:3px 10px;font-weight:600;min-height:0;line-height:1.5}
+.btn.s.ofisrch{position:relative;flex:1 1 320px;min-width:0}.ofisrch input{width:100%}
+.ofisug{position:absolute;z-index:15;left:0;right:0;top:calc(100% + 2px);background:var(--card);border:1px solid var(--bd);border-radius:6px;box-shadow:0 10px 28px rgba(4,60,145,.16);max-height:340px;overflow:auto;padding:4px}
+.ofisrch:not(:focus-within) .ofisug,.ofisug:empty{display:none}
+.ofisi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:none;border:0;border-radius:4px;padding:7px 10px;cursor:pointer;font:inherit;color:var(--tx)}
+.ofisi:hover,.ofisi:focus{background:var(--acbg);outline:none}.ofisiT{font-weight:600;font-size:14px}.ofisi .mut{font-size:12px}.ofisi mark{background:#FFE08A;color:inherit;padding:0 1px;border-radius:2px}
+.ofiaddb{font-size:12px;padding:3px 10px;font-weight:600;min-height:0;line-height:1.5}
 .ofifz{display:inline-flex;gap:4px;text-transform:none;letter-spacing:0}.ofifz button{border:1px solid var(--bd);background:var(--card);color:var(--ac);border-radius:4px;padding:1px 7px;font-weight:700;font-size:12px;cursor:pointer}
 .ofiok{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:8px 10px;border:1px dashed var(--bd);border-radius:6px;cursor:pointer;background:var(--card)}
 .ofiok input{width:20px;height:20px;margin:1px 0 0;flex:none}.ofiok.si{border-style:solid;border-color:var(--ok);background:var(--okbg)}
@@ -719,6 +724,14 @@ function vImps(){
    Tiene su propio buscador (no aparece en el buscador general). */
 const ofiK=s=>nrm(s).replace(/\s+/g,' ').trim();
 const OFI_OPEN=new Set();   // temas abiertos en la lista (las tarjetas arrancan cerradas)
+let OFI_PICK=false,OFI_LASTQ='';   // buscador: ¿ya se eligió una opción de la lista?
+// Mientras se escribe en el buscador de oficios se actualizan solo la lista de sugerencias y las tarjetas (el cuadro de texto no se toca)
+document.addEventListener('input',e=>{const n=e.target;if(!n||n.dataset.flt!=='oq')return;clearTimeout(window._fo);window._fo=setTimeout(()=>{F.oq=n.value;
+  const tmp=document.createElement('div');tmp.innerHTML=vOfi();for(const id of ['ofisug','ofibody']){const a=document.getElementById(id),b=tmp.querySelector('#'+id);if(a&&b)a.innerHTML=b.innerHTML}},180)});
+document.addEventListener('keydown',e=>{const n=e.target;if(!n||n.dataset.flt!=='oq')return;
+  if(e.key==='ArrowDown'){const f=document.querySelector('#ofisug .ofisi[data-act]');if(f){e.preventDefault();f.focus()}}else if(e.key==='Escape'){OFI_PICK=true;const s=document.getElementById('ofisug');if(s)s.innerHTML=''}});
+document.addEventListener('keydown',e=>{const b=e.target;if(!b||!b.classList||!b.classList.contains('ofisi'))return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const l=[...document.querySelectorAll('#ofisug .ofisi[data-act]')],i=l.indexOf(b)+(e.key==='ArrowDown'?1:-1);if(i<0)document.querySelector('[data-flt="oq"]').focus();else if(l[i])l[i].focus()}});
 // Letra de la respuesta: 13 px (≈ tamaño 10 de Word); con A− / A+ se cambia y queda guardado en esta computadora
 let OFI_FZ=(()=>{try{return +localStorage.getItem('ofi-fz')||13}catch(e){return 13}})();document.documentElement.style.setProperty('--ofifz',OFI_FZ+'px');
 // Vista previa de los adjuntos (PDF e imágenes). Los archivos son privados: se pide un enlace temporal y se guarda 50 minutos.
@@ -773,17 +786,21 @@ function vOfi(){
     </div>
     ${o.notas?`<div class="ofinot"><b>Notas:</b> <span style="white-space:pre-wrap">${esc(o.notas)}</span></div>`:''}</div>`;
   setTimeout(ofiPrevLoad,0);
-  return`<div class="bar2"><input data-flt="oq" placeholder="Buscar en oficios: cualquier palabra del tema, la respuesta, desde dónde se envió, el archivo o una fecha…" value="${esc(F.oq||'')}" style="flex:1 1 320px">${ed?'<button class="btn" data-act="ofinew">+ Nuevo oficio</button>':''}</div>
-  <div class="mut" style="margin-bottom:8px">${S.ofi.length} oficio${S.ofi.length===1?'':'s'} en ${g.size} tema${g.size===1?'':'s'}${sinR?` · <b>${sinR} sin respuesta</b>`:''}${q.length?` · ${cad.length} tema${cad.length===1?'':'s'} con resultados`:''}</div>
+  // Buscador predictivo: mientras se escribe aparecen los temas que coinciden; al elegir uno, se abre esa tarjeta
+  if((F.oq||'')!==OFI_LASTQ){OFI_PICK=false;OFI_LASTQ=F.oq||''}
+  const ult2=l=>l.reduce((m,o)=>String(o.fecha_ingreso||'')>m?String(o.fecha_ingreso||''):m,''),marca=s=>{let h=esc(s);q.forEach(w=>{if(w.length<2)return;const i=nrm(s).indexOf(w);if(i>=0)h=esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+w.length))+'</mark>'+esc(s.slice(i+w.length))});return h};
+  const sug=q.length&&!OFI_PICK?cad.slice(0,8).map(l=>{const t=l.reduce((a,o)=>String(o.fecha_ingreso||'')>=String(a.fecha_ingreso||'')?o:a,l[0]).tema;return`<button type="button" class="ofisi" data-act="ofisel" data-k="${esc(ofiK(t))}" data-t="${esc(t)}"><span class="ofisiT">${marca(t)}</span><span class="mut">${l.length>1?l.length+' oficios · ':''}último ingreso ${ult2(l)?fd(ult2(l)):'—'}</span></button>`}).join('')||'<div class="ofisi mut">No hay oficios con esas palabras.</div>':'';
+  return`<div class="bar2"><div class="ofisrch"><input data-flt="oq" placeholder="Buscar en oficios: empezá a escribir y elegí de la lista…" value="${esc(F.oq||'')}" autocomplete="off"><div class="ofisug" id="ofisug">${sug}</div></div>${F.oq?'<button class="btn s" data-act="ofiq0" title="Borrar la búsqueda">✕</button>':''}${ed?'<button class="btn" data-act="ofinew">+ Nuevo oficio</button>':''}</div>
+  <div id="ofibody"><div class="mut" style="margin-bottom:8px">${S.ofi.length} oficio${S.ofi.length===1?'':'s'} en ${g.size} tema${g.size===1?'':'s'}${sinR?` · <b>${sinR} sin respuesta</b>`:''}${q.length?` · ${cad.length} tema${cad.length===1?'':'s'} con resultados`:''}</div>
   ${cad.length?cad.map(l=>{l=l.slice().sort((a,b)=>String(a.fecha_ingreso||'').localeCompare(String(b.fecha_ingreso||''))||String(a.created_at||'').localeCompare(String(b.created_at||'')));
-    const k=ofiK(l[0].tema),ab=OFI_OPEN.has(k)||(q.length&&l.some(ok)),u=l[l.length-1];
+    const k=ofiK(l[0].tema),ab=OFI_OPEN.has(k),u=l[l.length-1];
     return`<div class="card ofic${ab?' ab':''}"><div class="ofih" data-act="ofitog" data-k="${esc(k)}" title="${ab?'Clic para achicar':'Clic para ver todo'}"><div style="min-width:0;flex:1">
       <div class="mut" style="font-size:11px;text-transform:uppercase;letter-spacing:.08em">Tema${l.length>1?` · cadena de ${l.length} oficios`:''}</div><b class="ofit">${esc(u.tema)}</b>
       ${ed?`<div style="margin:8px 0 2px"><button class="btn s ofiaddb" data-act="ofiadd" data-id="${l[0].id}">+ Agregar oficio a esta cadena</button></div>`:''}
       ${ab?'':`<div class="ofi1" style="border-bottom:0;padding-bottom:0"><b>Ingresó el ${u.fecha_ingreso?fd(u.fecha_ingreso):'—'}</b> ${est(u)}<div style="margin-top:4px">${(u.adjuntos||[]).length?(u.adjuntos||[]).map(a=>'📎 '+att(a)).join(' &nbsp; '):'<span class="mut">Sin archivo adjunto</span>'}</div></div>`}
       </div><span class="ofiar" aria-hidden="true">${ab?'▴':'▾'}</span></div>
     ${ab?`<div class="ofil">${l.map((o,i)=>uno(o,i+1,l.length)).reverse().join('')}</div>`:''}</div>`}).join('')
-  :`<div class="card empty">${S.ofi.length?'Ningún oficio coincide con la búsqueda.':'Todavía no hay oficios cargados.'}</div>`}`;
+  :`<div class="card empty">${S.ofi.length?'Ningún oficio coincide con la búsqueda.':'Todavía no hay oficios cargados.'}</div>`}</div>`;
 }
 // Temas parecidos: comparten la mayoría de las palabras importantes, o el texto es casi igual (errores de tipeo)
 const OFI_STOP=new Set(['de','del','la','las','el','los','y','e','o','en','a','al','por','para','con','sin','s','n','nro','no','num','numero','oficio','oficios','re','ref','expte','exp','expediente','causa','autos','c','sa','srl']);
@@ -1263,6 +1280,8 @@ document.addEventListener('click',async ev=>{
   else if(a==='infcom'){INF.tg=new Set(['COMODATO']);INF.tm='todas';INF.g=new Set(['comodato','personas']);INF.sub=false;INF.av='';INF.ai='';INF.q='com';view='inf';render();scrollTo(0,0)}
   else if(a==='infdl')dlInf();
   else if(a==='ofinew')fOfi(null);
+  else if(a==='ofisel'){clearTimeout(window._f);F.oq=t.dataset.t;OFI_LASTQ=F.oq;OFI_PICK=true;OFI_OPEN.add(t.dataset.k);render();const c=[...document.querySelectorAll('.ofic')].find(x=>x.querySelector(`[data-k="${CSS.escape(t.dataset.k)}"]`));if(c)c.scrollIntoView({block:'start',behavior:'smooth'})}
+  else if(a==='ofiq0'){clearTimeout(window._f);F.oq='';OFI_LASTQ='';OFI_PICK=false;render();const n=document.querySelector('[data-flt="oq"]');if(n)n.focus()}
   else if(a==='ofifz'){OFI_FZ=Math.min(22,Math.max(10,OFI_FZ+(+t.dataset.d)));try{localStorage.setItem('ofi-fz',OFI_FZ)}catch(x){}document.documentElement.style.setProperty('--ofifz',OFI_FZ+'px')}
   else if(a==='ofitog'){const k=t.dataset.k;OFI_OPEN.has(k)?OFI_OPEN.delete(k):OFI_OPEN.add(k);render()}
   else if(a==='ofiuse'||a==='ofinuevo'){const f=$('#dofi');if(f){if(a==='ofiuse')f.tema.value=t.dataset.t;f.dataset.decidido='1';f.requestSubmit()}}
@@ -1499,10 +1518,16 @@ $('.mwrap').addEventListener('mouseleave',()=>$('.mwrap').classList.remove('shut
 // Fechas de la barra azul de arriba (como amia.org.ar): fecha argentina y fecha hebrea; se actualizan solas cada día
 function fechasTop(){try{const d=new Date();
   const ar=new Intl.DateTimeFormat('es-AR',{day:'numeric',month:'long',year:'numeric',timeZone:'America/Argentina/Buenos_Aires'}).formatToParts(d),g=t=>(ar.find(p=>p.type===t)||{}).value||'';
-  $('#fecha-ar').innerHTML=`<span class="tbn">${g('day')}</span> ${g('month')} ${g('year')}`;
+  $('#fecha-ar').textContent=`${g('day')} ${g('month')} ${g('year')}`;
   const he=new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jerusalem'}).formatToParts(d),h=t=>(he.find(p=>p.type===t)||{}).value||'';
   $('#fecha-he').textContent=`${h('day')} ${h('month')} ${h('year')}`.trim()}catch(e){}}
 fechasTop();setInterval(fechasTop,60000);
+// "INMUEBLES AMIA" del mismo ancho que el logo, y las fechas de la barra azul empiezan donde empieza el logo
+function hdrAjuste(){try{const img=$('header h1.logo img'),sp=$('header h1.logo span'),tb=$('#topbar .tbin');if(!img||!img.complete||!img.getBoundingClientRect().width)return;
+  const iw=img.getBoundingClientRect().width,n=sp.textContent.length;sp.style.letterSpacing='0px';sp.style.marginRight='0';const tw=sp.getBoundingClientRect().width,ls=Math.max(0,(iw-tw)/(n-1));
+  sp.style.letterSpacing=ls+'px';sp.style.marginRight=(-ls)+'px';
+  tb.style.paddingLeft='';const d=img.getBoundingClientRect().left-tb.getBoundingClientRect().left;tb.style.paddingLeft=Math.max(8,d)+'px'}catch(e){}}
+(()=>{const img=$('header h1.logo img');if(img)img.addEventListener('load',hdrAjuste);addEventListener('resize',hdrAjuste);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(hdrAjuste);setTimeout(hdrAjuste,50);setTimeout(hdrAjuste,800)})();
 // Buscador global (Ctrl + K)
 const CMD={i:0};
 function cmdOpen(){if(!DB||ROL==='solicitante')return;const d=$('#cmdk');$('#cmdq').value='';cmdDraw();if(!d.open)d.showModal();setTimeout(()=>$('#cmdq').focus(),0)}
