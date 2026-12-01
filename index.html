@@ -308,7 +308,7 @@ a{color:var(--ac)}.dlink{color:var(--amag)}
 .ofiar{color:var(--ac);font-size:18px;flex:none;line-height:1}
 .ofi2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}@media(max-width:700px){.ofi2{grid-template-columns:1fr}}
 .ofiprev{margin:6px 0 10px}.ofiprev canvas{display:block;border:1px solid var(--bd);border-radius:4px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-.pvbar{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}.pvbar .btn{padding:4px 12px}.pvbar .btn[disabled]{opacity:.35;cursor:default}.pvn{font-weight:700;min-width:60px;text-align:center}.ofiprev img{max-width:100%;max-height:380px;border:1px solid var(--bd);border-radius:4px;display:block}
+.pvbar{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}.pv canvas+.pvbar{margin:6px 0 0}.pvbar .btn{padding:4px 12px}.pvbar .btn[disabled]{opacity:.35;cursor:default}.pvn{font-weight:700;min-width:60px;text-align:center}.ofiprev img{max-width:100%;max-height:380px;border:1px solid var(--bd);border-radius:4px;display:block}
 .ofibox{background:var(--stripe);border:1px solid var(--bd2);border-radius:6px;padding:10px 12px}
 .ofisecT{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ac);margin-bottom:6px}
 .ofitx{font-size:var(--ofifz,13px);line-height:1.45;white-space:pre-wrap;margin-top:8px;padding:8px 10px;background:var(--card);border:1px solid var(--bd2);border-radius:4px}
@@ -709,7 +709,7 @@ async function ofiPrevLoad(){
   for(const el of document.querySelectorAll('.ofiprev[data-prev]:not([data-ok])')){el.dataset.ok='1';const u=el.dataset.prev,path=u.replace(/^sb:/,'');let c=PREV_URL.get(path);
     if(!c||c.t<Date.now()){try{const r=await sb.storage.from('adjuntos').createSignedUrl(path,3600);if(r.error||!r.data||!r.data.signedUrl)throw r.error||new Error('sin enlace');c={u:r.data.signedUrl,t:Date.now()+50*60e3};PREV_URL.set(path,c)}catch(e){el.innerHTML='<span class="mut">No se pudo mostrar la vista previa. Abrí el archivo con el enlace de arriba.</span>';continue}}
     if(el.dataset.tipo!=='pdf'){el.innerHTML=`<a href="#" data-sign="${esc(u)}"><img src="${esc(c.u)}" alt="Vista previa del oficio"></a>`;continue}
-    el.innerHTML='<div class="pv"><div class="pvbar"><button type="button" class="btn s" data-pv="-1" aria-label="Página anterior">◀</button><span class="pvn">…</span><button type="button" class="btn s" data-pv="1" aria-label="Página siguiente">▶</button></div><canvas></canvas></div>';
+    el.innerHTML='<div class="pv"><div class="pvbar"><button type="button" class="btn s" data-pv="-1" aria-label="Página anterior">◀</button><span class="pvn">…</span><button type="button" class="btn s" data-pv="1" aria-label="Página siguiente">▶</button></div><canvas></canvas><div class="pvbar"><button type="button" class="btn s" data-pv="-1" aria-label="Página anterior">◀</button><span class="pvn">…</span><button type="button" class="btn s" data-pv="1" aria-label="Página siguiente">▶</button></div></div>';
     try{let d=PREV_DOC.get(path);if(!d){const lib=await pdfLib();d={doc:await lib.getDocument({url:c.u}).promise,pg:1};PREV_DOC.set(path,d)}el._pv=d;await pvDraw(el)}
     catch(e){el.innerHTML='<span class="mut">No se pudo mostrar la vista previa. Abrí el archivo con el enlace de arriba.</span>'}}
 }
@@ -721,8 +721,8 @@ async function pvDraw(el){const d=el._pv;if(!d)return;const n=d.doc.numPages;d.p
   const page=await d.doc.getPage(d.pg),cv=el.querySelector('canvas'),w=Math.max(200,el.clientWidth-2),v1=page.getViewport({scale:1}),sc=w/v1.width,dpr=window.devicePixelRatio||1,vp=page.getViewport({scale:sc*dpr});
   cv.width=vp.width;cv.height=vp.height;cv.style.width=w+'px';cv.style.height=(vp.height/dpr)+'px';
   await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
-  el.querySelector('.pvn').textContent=d.pg+' / '+n;el.querySelector('[data-pv="-1"]').disabled=d.pg<=1;el.querySelector('[data-pv="1"]').disabled=d.pg>=n;el.querySelector('.pvbar').style.display=n>1?'':'none'}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b)return;e.preventDefault();e.stopPropagation();const el=b.closest('.ofiprev');if(el&&el._pv){el._pv.pg+=+b.dataset.pv;pvDraw(el)}},true);
+  el.querySelectorAll('.pvn').forEach(x=>x.textContent=d.pg+' / '+n);el.querySelectorAll('[data-pv="-1"]').forEach(x=>x.disabled=d.pg<=1);el.querySelectorAll('[data-pv="1"]').forEach(x=>x.disabled=d.pg>=n);el.querySelectorAll('.pvbar').forEach(x=>x.style.display=n>1?'':'none')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b)return;e.preventDefault();e.stopPropagation();const el=b.closest('.ofiprev');if(el&&el._pv){const abajo=b.closest('.pvbar')===el.querySelector('canvas+.pvbar');el._pv.pg+=+b.dataset.pv;pvDraw(el).then(()=>{if(abajo)el.scrollIntoView({block:'start',behavior:'smooth'})})}},true);
 const OFI_ED=()=>ROL==='admin'||ROL==='editor';
 const ofiTxt=o=>nrm([o.tema,o.respuesta,o.enviada_desde,o.notas,o.por,fd(o.fecha_ingreso),fd(o.fecha_respuesta),...(o.adjuntos||[]).map(a=>a.name)].join(' '));
 function vOfi(){
