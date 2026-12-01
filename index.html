@@ -1060,7 +1060,7 @@ function render(){
   const cur=view==='prop'?'props':view;
   $('#root').classList.toggle('navx',NAVX);
   $('#nav').innerHTML=TABS.map(([v,l])=>`<button class="${cur===v?'on':''}" data-act="tab" data-v="${v}">${ico(v)}<span>${l}</span></button>`).join('');
-  $('#app').innerHTML=`<div class="ptitle"><div class="over">${esc(TABS.find(t=>t[0]===cur)[1])}<button id="undo" class="noprint" data-act="undo" title="Deshacer el último cambio (Ctrl + Z)" aria-label="Deshacer">↶</button></div></div>`+(view==='prop'?vProp():TABS.find(t=>t[0]===view)[2]());
+  $('#app').innerHTML=`<div class="ptitle"><div class="over">${esc(TABS.find(t=>t[0]===cur)[1])}</div></div>`+(view==='prop'?vProp():TABS.find(t=>t[0]===view)[2]());
   updUndo();
   $('#dlp').innerHTML=[...S.prop].sort((x,y)=>String(x.direccion).localeCompare(String(y.direccion))).map(p=>`<option value="${esc(pLabel(p))}"${tg(p).includes('VENDIDO')?' label="🔴 VENDIDO"':''}></option>`).join('');
   $('#dlper').innerHTML=[...S.per].sort((x,y)=>String(x.nombre).localeCompare(String(y.nombre))).map(x=>`<option value="${esc(perLabel(x))}"></option>`).join('');
