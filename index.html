@@ -304,9 +304,8 @@ a{color:var(--ac)}.dlink{color:var(--amag)}
 :root[data-skin="oscuro"] #dlg{--bg:#0A1220;--card:#111D31;--tx:#EEF2F7;--mut:#9AA8BC;--bd:#22324D;--bd2:#1A2840;--head:#16243B;--stripe:#14223A;--ac:#5B9BF5;--onac:#06142B;--acbg:rgba(91,155,245,.14);--nb:#1A2840;--nt:#DCE4EF}
 /* Oficios: una tarjeta por tema, con los oficios de la cadena uno abajo del otro */
 .ofic{margin-bottom:8px;border-left:5px solid var(--ac);padding:10px 14px}.ofil{margin-top:8px;border-top:1px solid var(--bd2)}
-.ofih{display:flex;align-items:center;gap:12px;cursor:pointer}.ofih:hover .ofit{text-decoration:underline}.ofit{font-size:16px}
-.ofiar{color:var(--ac);font-size:14px;width:14px;flex:none}.ofies{flex:none;text-align:right}
-@media(max-width:640px){.ofih{flex-wrap:wrap}.ofies{width:100%;text-align:left;padding-left:26px}}
+.ofih{display:flex;align-items:flex-start;gap:12px;cursor:pointer}.ofih:hover .ofit{text-decoration:underline}.ofit{font-size:16px;display:block;margin-top:2px}
+.ofiar{color:var(--ac);font-size:18px;flex:none;line-height:1}
 .ofi1{border-top:1px solid var(--bd2);padding:10px 0 10px 14px;position:relative}.ofi1:before{content:'';position:absolute;left:0;top:16px;width:7px;height:7px;border-radius:50%;background:var(--ac)}
 .ofi1.hit{background:var(--acbg);border-radius:4px}.ofinot{margin-top:6px;padding:6px 10px;border-left:3px solid var(--bd);font-size:14px}.ofires{margin-top:8px;padding:8px 10px;background:var(--stripe);border-radius:4px}
 /* Donaciones disponibles: línea y dibujo en el verde de AMIA */
@@ -709,8 +708,12 @@ function vOfi(){
   <div class="mut" style="margin-bottom:8px">${S.ofi.length} oficio${S.ofi.length===1?'':'s'} en ${g.size} tema${g.size===1?'':'s'}${sinR?` · <b>${sinR} sin respuesta</b>`:''}${q.length?` · ${cad.length} tema${cad.length===1?'':'s'} con resultados`:''}</div>
   ${cad.length?cad.map(l=>{l=l.slice().sort((a,b)=>String(a.fecha_ingreso||'').localeCompare(String(b.fecha_ingreso||''))||String(a.created_at||'').localeCompare(String(b.created_at||'')));
     const k=ofiK(l[0].tema),ab=OFI_OPEN.has(k)||(q.length&&l.some(ok)),u=l[l.length-1];
-    return`<div class="card ofic${ab?' ab':''}"><div class="ofih" data-act="ofitog" data-k="${esc(k)}" title="${ab?'Cerrar':'Abrir'}"><span class="ofiar">${ab?'▾':'▸'}</span><div style="min-width:0;flex:1"><b class="ofit">${esc(u.tema)}</b><div class="mut" style="font-size:13px">${l.length>1?`Cadena de ${l.length} oficios · `:''}último ingreso ${u.fecha_ingreso?fd(u.fecha_ingreso):'—'}${(u.adjuntos||[]).length?' · 📎':''}</div></div><span class="ofies">${est(u)}</span></div>
-    ${ab?`<div class="ofil">${l.map((o,i)=>uno(o,i+1,l.length)).join('')}${ed?`<div style="margin-top:8px"><button class="btn s" data-act="ofiadd" data-id="${l[0].id}">+ Agregar oficio a esta cadena</button></div>`:''}</div>`:''}</div>`}).join('')
+    return`<div class="card ofic${ab?' ab':''}"><div class="ofih" data-act="ofitog" data-k="${esc(k)}" title="${ab?'Clic para achicar':'Clic para ver todo'}"><div style="min-width:0;flex:1">
+      <div class="mut" style="font-size:11px;text-transform:uppercase;letter-spacing:.08em">Tema${l.length>1?` · cadena de ${l.length} oficios`:''}</div><b class="ofit">${esc(u.tema)}</b>
+      ${ed?`<div style="margin:8px 0 2px"><button class="btn s" data-act="ofiadd" data-id="${l[0].id}">+ Agregar oficio a esta cadena</button></div>`:''}
+      ${ab?'':`<div class="ofi1" style="border-bottom:0;padding-bottom:0"><b>Ingresó el ${u.fecha_ingreso?fd(u.fecha_ingreso):'—'}</b> ${est(u)}<div style="margin-top:4px">${(u.adjuntos||[]).length?(u.adjuntos||[]).map(a=>'📎 '+att(a)).join(' &nbsp; '):'<span class="mut">Sin archivo adjunto</span>'}</div></div>`}
+      </div><span class="ofiar" aria-hidden="true">${ab?'▴':'▾'}</span></div>
+    ${ab?`<div class="ofil">${l.map((o,i)=>uno(o,i+1,l.length)).join('')}</div>`:''}</div>`}).join('')
   :`<div class="card empty">${S.ofi.length?'Ningún oficio coincide con la búsqueda.':'Todavía no hay oficios cargados.'}</div>`}`;
 }
 // Temas parecidos: comparten la mayoría de las palabras importantes, o el texto es casi igual (errores de tipeo)
