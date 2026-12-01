@@ -313,7 +313,7 @@ header .brand{display:flex;align-items:center;gap:26px}
 header .brand .mwrap{align-self:flex-end;margin-left:-12px;margin-bottom:-6px}
 header h1.logo{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;line-height:1}
 header h1.logo img{height:54px;width:auto;display:block}
-header h1.logo span{font-family:var(--fh);font-size:13px;font-weight:800;letter-spacing:.16em;color:#043C91;text-transform:uppercase;white-space:nowrap;display:block}
+header h1.logo span{font-family:var(--fh);font-size:13px;font-weight:800;letter-spacing:.16em;color:#fff;background:#2F64C8;padding:2px 6px;box-sizing:border-box;line-height:16px;text-transform:uppercase;white-space:nowrap;display:block;text-align:left;overflow:hidden}
 :root[data-skin="oscuro"] header h1.logo img{background:#ECF1F2;border-radius:6px;padding:4px 8px}:root[data-skin="oscuro"] header h1.logo span{color:#EEF2F7}
 @media(max-width:640px){header h1.logo img{height:40px}header h1.logo span{font-size:11px}}
 /* Alquileres: renglón "Total mensual" destacado en azul AMIA y más grande */
@@ -1532,8 +1532,8 @@ function fechasTop(){try{const d=new Date();
 fechasTop();setInterval(fechasTop,60000);
 // "INMUEBLES AMIA" del mismo ancho que el logo, y las fechas de la barra azul empiezan donde empieza el logo
 function hdrAjuste(){try{const img=$('header h1.logo img'),sp=$('header h1.logo span'),tb=$('#topbar .tbin');if(!img||!img.complete||!img.getBoundingClientRect().width)return;
-  const iw=img.getBoundingClientRect().width,n=sp.textContent.length;sp.style.letterSpacing='0px';sp.style.marginRight='0';const tw=sp.getBoundingClientRect().width,ls=Math.max(0,(iw-tw)/(n-1));
-  sp.style.letterSpacing=ls+'px';sp.style.marginRight=(-ls)+'px';
+  const iw=img.getBoundingClientRect().width,n=sp.textContent.length;sp.style.letterSpacing='0px';sp.style.paddingLeft='0px';sp.style.width='auto';const rg0=document.createRange();rg0.selectNodeContents(sp);const tw=rg0.getBoundingClientRect().width,ls=Math.max(0,(iw-12-tw)/(n-1));
+  sp.style.width=iw+'px';sp.style.letterSpacing=ls+'px';sp.style.paddingLeft='6px';
 }catch(e){}}
 (()=>{const img=$('header h1.logo img');if(img)img.addEventListener('load',hdrAjuste);addEventListener('resize',hdrAjuste);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(hdrAjuste);setTimeout(hdrAjuste,50);setTimeout(hdrAjuste,800)})();
 // Buscador global (Ctrl + K)
