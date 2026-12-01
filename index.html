@@ -1486,8 +1486,8 @@ function ajPanel(){
   return`<div class="card noprint" style="margin-bottom:14px"><h2 style="margin-top:0">Ajustes de alquiler de ${MESES[+h.slice(5,7)-1].toLowerCase()}</h2>
   <div class="mut" style="margin-bottom:8px">${st}</div>
   ${due.length?`<div class="wrap"><table style="min-width:820px"><tr><th>Inmueble</th><th>Índice</th><th>Ajusta el</th><th>Monto actual</th><th>Aumento</th><th>Monto sugerido</th><th></th></tr>${due.map(tr).join('')}</table></div>`:'<div class="empty">No hay ajustes pendientes este mes.</div>'}
-  <div class="mut" style="margin-top:8px">IPC: se usan los meses del período (para un ajuste de abril, enero, febrero y marzo). Si falta publicar algún mes, el ajuste espera.</div>
-  <div class="mut">Revisá el monto antes de aplicar: el cálculo sigue la regla general y algún contrato puede tener una cláusula distinta. Cada ajuste queda registrado en el contrato.</div>
+
+
   ${sd.length?`<details style="margin-top:8px"><summary class="mut" style="cursor:pointer">${sd.length} contratos sin datos de ajuste (completalos en la ficha, solapa Alquiler)</summary>${sd.map(({c})=>`<div><a href="#" data-act="inm" data-id="${c.inmueble}" data-t="alq">${esc(dir(c))}</a> <span class="mut">${esc(c.forma_incremento||'sin forma de incremento')}</span></div>`).join('')}</details>`:''}</div>`;
 }
 function ajFicha(c){
