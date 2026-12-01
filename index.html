@@ -308,7 +308,9 @@ a{color:var(--ac)}.dlink{color:var(--amag)}
 :root:root #root{padding-top:0}
 :root:root header{--hdrbg:#DFE9F0;background:transparent;box-shadow:none;position:relative;z-index:20;border:0;border-radius:0;padding:12px 0;margin-bottom:16px}:root:root header:before{content:"";position:absolute;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);background:var(--hdrbg);z-index:-1}
 :root:root[data-skin="oscuro"] header{--hdrbg:#0F1C33}
-header .brand{display:flex;align-items:center;gap:14px}
+header .brand{display:flex;align-items:center;gap:26px}
+/* Las tres rayitas: abajo (a la altura de INMUEBLES AMIA) y bien a la izquierda; el logo sigue alineado con la fecha */
+header .brand .mwrap{align-self:flex-end;margin-left:-12px;margin-bottom:-6px}
 header h1.logo{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;line-height:1}
 header h1.logo img{height:54px;width:auto;display:block}
 header h1.logo span{font-family:var(--fh);font-size:13px;font-weight:800;letter-spacing:.16em;color:#043C91;text-transform:uppercase;white-space:nowrap;display:block}
