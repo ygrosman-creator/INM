@@ -311,7 +311,8 @@ a{color:var(--ac)}.dlink{color:var(--amag)}
 .pvbar{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}.pvbar .btn{padding:4px 12px}.pvbar .btn[disabled]{opacity:.35;cursor:default}.pvn{font-weight:700;min-width:60px;text-align:center}.ofiprev img{max-width:100%;max-height:380px;border:1px solid var(--bd);border-radius:4px;display:block}
 .ofibox{background:var(--stripe);border:1px solid var(--bd2);border-radius:6px;padding:10px 12px}
 .ofisecT{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ac);margin-bottom:6px}
-.ofitx{white-space:pre-wrap;margin-top:8px;padding:8px 10px;background:var(--card);border:1px solid var(--bd2);border-radius:4px}
+.ofitx{font-size:var(--ofifz,13px);line-height:1.45;white-space:pre-wrap;margin-top:8px;padding:8px 10px;background:var(--card);border:1px solid var(--bd2);border-radius:4px}
+.ofifz{display:inline-flex;gap:4px;text-transform:none;letter-spacing:0}.ofifz button{border:1px solid var(--bd);background:var(--card);color:var(--ac);border-radius:4px;padding:1px 7px;font-weight:700;font-size:12px;cursor:pointer}
 .ofiok{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:8px 10px;border:1px dashed var(--bd);border-radius:6px;cursor:pointer;background:var(--card)}
 .ofiok input{width:20px;height:20px;margin:1px 0 0;flex:none}.ofiok.si{border-style:solid;border-color:var(--ok);background:var(--okbg)}
 .ofisec{border:1px solid var(--bd2);border-radius:6px;padding:10px 12px 12px;margin-bottom:10px;background:var(--stripe)}
@@ -699,6 +700,8 @@ function vImps(){
    Tiene su propio buscador (no aparece en el buscador general). */
 const ofiK=s=>nrm(s).replace(/\s+/g,' ').trim();
 const OFI_OPEN=new Set();   // temas abiertos en la lista (las tarjetas arrancan cerradas)
+// Letra de la respuesta: 13 px (≈ tamaño 10 de Word); con A− / A+ se cambia y queda guardado en esta computadora
+let OFI_FZ=(()=>{try{return +localStorage.getItem('ofi-fz')||13}catch(e){return 13}})();document.documentElement.style.setProperty('--ofifz',OFI_FZ+'px');
 // Vista previa de los adjuntos (PDF e imágenes). Los archivos son privados: se pide un enlace temporal y se guarda 50 minutos.
 const ofiPrevOk=a=>{const n=String((a&&a.name)||(a&&a.url)||'').toLowerCase();return/\.pdf$/.test(n)?'pdf':/\.(png|jpe?g|gif|webp|bmp)$/.test(n)?'img':''};
 const PREV_URL=new Map();
@@ -734,7 +737,7 @@ function vOfi(){
     <div class="ofi2">
       <div class="ofibox"><div class="ofisecT">Oficio recibido</div><div><span class="mut">Ingresó el</span> <b>${o.fecha_ingreso?fd(o.fecha_ingreso):'—'}</b></div>
         <div style="margin-top:6px">${(o.adjuntos||[]).length?(o.adjuntos||[]).map(a=>'📎 '+att(a)+(ofiPrevOk(a)?`<div class="ofiprev" data-prev="${esc(a.url)}" data-tipo="${ofiPrevOk(a)}"><span class="mut">Cargando vista previa…</span></div>`:'')).join(''):'<span class="mut">Sin archivo adjunto</span>'}</div></div>
-      <div class="ofibox"><div class="ofisecT">Respuesta</div>${resp(o)||o.enviada_desde?`
+      <div class="ofibox"><div class="ofisecT" style="display:flex;justify-content:space-between;align-items:center">Respuesta${o.respuesta?`<span class="ofifz" title="Tamaño de la letra de la respuesta"><button type="button" data-act="ofifz" data-d="-1" aria-label="Letra más chica">A−</button><button type="button" data-act="ofifz" data-d="1" aria-label="Letra más grande">A+</button></span>`:''}</div>${resp(o)||o.enviada_desde?`
         <div><span class="mut">Fecha:</span> <b>${o.fecha_respuesta?fd(o.fecha_respuesta):'—'}</b></div>
         ${o.enviada_desde?`<div><span class="mut">Enviada desde:</span> <b>${esc(o.enviada_desde)}</b></div>`:''}
         ${o.respuesta?`<div class="ofitx">${esc(o.respuesta)}</div>`:''}
@@ -1233,6 +1236,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='infcom'){INF.tg=new Set(['COMODATO']);INF.tm='todas';INF.g=new Set(['comodato','personas']);INF.sub=false;INF.av='';INF.ai='';INF.q='com';view='inf';render();scrollTo(0,0)}
   else if(a==='infdl')dlInf();
   else if(a==='ofinew')fOfi(null);
+  else if(a==='ofifz'){OFI_FZ=Math.min(22,Math.max(10,OFI_FZ+(+t.dataset.d)));try{localStorage.setItem('ofi-fz',OFI_FZ)}catch(x){}document.documentElement.style.setProperty('--ofifz',OFI_FZ+'px')}
   else if(a==='ofitog'){const k=t.dataset.k;OFI_OPEN.has(k)?OFI_OPEN.delete(k):OFI_OPEN.add(k);render()}
   else if(a==='ofiuse'||a==='ofinuevo'){const f=$('#dofi');if(f){if(a==='ofiuse')f.tema.value=t.dataset.t;f.dataset.decidido='1';f.requestSubmit()}}
   else if(a==='ofiadd'){const o=by(S.ofi,t.dataset.id);fOfi(null,o&&o.tema)}
