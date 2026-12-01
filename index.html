@@ -283,7 +283,8 @@ body{font-family:"Open Sans","Segoe UI",Verdana,Arial,sans-serif;background:var(
 header{border-radius:var(--rad);border:0;border-top:4px solid var(--ac);box-shadow:var(--sh)}
 header h1{font-family:var(--fh);color:var(--ac);text-transform:uppercase;letter-spacing:.02em;font-weight:700}
 :root[data-skin="oscuro"] header h1{color:var(--tx)}
-.ptitle .over{color:var(--amag);font-family:var(--fh)}
+.ptitle .over{color:var(--amag);font-family:var(--fh);font-size:clamp(22px,2.6vw,32px);font-weight:700;letter-spacing:.04em;line-height:1.1;gap:10px}
+.ptitle .over #undo{font-size:16px}
 .ptitle .hl{font-family:var(--fh);letter-spacing:-.01em;color:var(--tx)}
 h2,.ttl{font-family:var(--fh);text-transform:uppercase;letter-spacing:.03em;font-weight:700}
 .card,.kc,.col,.col.c0,.col.c1,.col.c2,.col.c3,header,#nav,.gdd summary,.gddm{border-radius:var(--rad)}
@@ -1059,7 +1060,7 @@ function render(){
   const cur=view==='prop'?'props':view;
   $('#root').classList.toggle('navx',NAVX);
   $('#nav').innerHTML=TABS.map(([v,l])=>`<button class="${cur===v?'on':''}" data-act="tab" data-v="${v}">${ico(v)}<span>${l}</span></button>`).join('');
-  $('#app').innerHTML=`<div class="ptitle"><div class="over">${esc(TABS.find(t=>t[0]===cur)[1])}<button id="undo" class="noprint" data-act="undo" title="Deshacer el último cambio (Ctrl + Z)" aria-label="Deshacer">↶</button></div><h2 class="hl">${esc(FRASES[cur]||'')}</h2></div>`+(view==='prop'?vProp():TABS.find(t=>t[0]===view)[2]());
+  $('#app').innerHTML=`<div class="ptitle"><div class="over">${esc(TABS.find(t=>t[0]===cur)[1])}<button id="undo" class="noprint" data-act="undo" title="Deshacer el último cambio (Ctrl + Z)" aria-label="Deshacer">↶</button></div></div>`+(view==='prop'?vProp():TABS.find(t=>t[0]===view)[2]());
   updUndo();
   $('#dlp').innerHTML=[...S.prop].sort((x,y)=>String(x.direccion).localeCompare(String(y.direccion))).map(p=>`<option value="${esc(pLabel(p))}"${tg(p).includes('VENDIDO')?' label="🔴 VENDIDO"':''}></option>`).join('');
   $('#dlper').innerHTML=[...S.per].sort((x,y)=>String(x.nombre).localeCompare(String(y.nombre))).map(x=>`<option value="${esc(perLabel(x))}"></option>`).join('');
