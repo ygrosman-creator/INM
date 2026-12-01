@@ -321,6 +321,12 @@ header h1.logo .inm{font-family:var(--fh);font-size:13px;font-weight:800;color:#
 /* Alquileres: renglón "Total mensual" destacado en azul AMIA y más grande */
 :root:root tr.almtot th{background:var(--ac);color:#fff;font-size:16px;font-weight:700;padding:12px 10px;letter-spacing:.02em;text-transform:none;border-color:var(--ac)}
 :root:root[data-skin="oscuro"] tr.almtot th{color:#06142B}
+/* Inmuebles y Personas: todas las tarjetas del mismo alto y ancho */
+.grid.igual{grid-auto-rows:1fr}.grid.igual>.card{height:100%;box-sizing:border-box;margin:0}
+/* Barras de búsqueda y filtros: buscador, desplegables y listas con el mismo color, borde, alto y esquinas */
+:root:root .bar2>input,:root:root .bar2>select,:root:root .bar2 details.dd summary,:root:root .bar2 .gdd summary{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:4px;height:38px;box-sizing:border-box;font-size:14px}
+:root:root .bar2 details.dd summary,:root:root .bar2 .gdd summary{display:flex;align-items:center;padding:0 12px}
+:root:root .bar2 details.dd{margin:0}
 /* Nombre y Salir más chicos */
 :root:root .hdr-r #me{width:130px;height:30px;padding:4px 8px;font-size:13px}
 :root:root .hdr-r #out{padding:4px 10px;font-size:13px;min-height:0;height:30px;line-height:1}
@@ -570,7 +576,7 @@ function vProps(){
   const pers=p=>S.vin.filter(v=>v.inmueble===p.id).map(v=>({v:v.vinculo,n:(by(S.per,v.persona)||{}).nombre})).filter(x=>x.n);
   return`<div class="bar2" style="align-items:center"><input list="dlp" data-flt="pq" placeholder="Buscar por dirección, localidad o número…" value="${esc(F.pq||'')}">${DD('tg','Etiquetas',OPC('etiqueta'),sel,'data-tg')}<select data-flt="tm" style="max-width:300px">${opts([['todas','Que tengan TODAS las etiquetas'],['alguna','Que tengan ALGUNA de las etiquetas']],F.tm||'todas')}</select><label class="chk"><input type="checkbox" data-am="1" ${F.am?'checked':''}> DE AMIA (con título)</label><button class="btn" data-act="new" data-k="prop">+ Nueva propiedad</button></div>
   <div class="mut" style="margin-bottom:8px">${l.length} de ${S.prop.length} inmuebles</div>
-  <div class="grid">${l.map(p=>`<div class="card cc ccu${tg(p).includes('VENDIDO')?' ccv':''}" style="cursor:pointer" data-act="inm" data-id="${p.id}"><span class="ccic" title="${icoInm(p)[1]}">${icoInm(p)[0]}</span><b>${esc(p.direccion)}</b><div style="font-size:13px">${p.localidad?esc(p.localidad):'<span class="mut">Sin localidad</span>'}</div><div class="mut">${esc([p.tipo,p.m2?fnum(p.m2)+' m²':''].filter(Boolean).join(' · '))}</div><div style="margin-top:6px">${tg(p).map(t=>bd(t,t==='VENDIDO'?'u':t==='TESTAMENTO'?'n':'')).join(' ')}${p.de_amia?' '+bd('DE AMIA (con título)','f'):''}</div>${pers(p).length?`<div class="mut" style="margin-top:6px">${pers(p).map(x=>esc((x.v?x.v+': ':'')+x.n)).join('<br>')}</div>`:''}</div>`).join('')}</div>${vacio}`;
+  <div class="grid igual">${l.map(p=>`<div class="card cc ccu${tg(p).includes('VENDIDO')?' ccv':''}" style="cursor:pointer" data-act="inm" data-id="${p.id}"><span class="ccic" title="${icoInm(p)[1]}">${icoInm(p)[0]}</span><b>${esc(p.direccion)}</b><div style="font-size:13px">${p.localidad?esc(p.localidad):'<span class="mut">Sin localidad</span>'}</div><div class="mut">${esc([p.tipo,p.m2?fnum(p.m2)+' m²':''].filter(Boolean).join(' · '))}</div><div style="margin-top:6px">${tg(p).map(t=>bd(t,t==='VENDIDO'?'u':t==='TESTAMENTO'?'n':'')).join(' ')}${p.de_amia?' '+bd('DE AMIA (con título)','f'):''}</div>${pers(p).length?`<div class="mut" style="margin-top:6px">${pers(p).map(x=>esc((x.v?x.v+': ':'')+x.n)).join('<br>')}</div>`:''}</div>`).join('')}</div>${vacio}`;
 }
 const FTABS=[['datos','Datos'],['personas','Personas'],['docs','Documentos'],['legal','Legal'],['alq','Alquiler'],['imp','Impuestos'],['llaves','Llaves'],['rep','Reparaciones']];
 function drawInm(){
@@ -667,7 +673,7 @@ function vPers(){
   const l=S.per.filter(x=>qm([x.nombre,x.dni,x.cuit,x.mail,x.telefono,...S.vin.filter(v=>v.persona===x.id).flatMap(v=>[dirDe(v),locDe(v)])].join(' '),F.eq)).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre)));
   return`<div class="bar2"><input list="dlper" data-flt="eq" placeholder="Buscar nombre, DNI, CUIT, mail, teléfono o inmueble…" value="${esc(F.eq||'')}"><button class="btn" data-act="newper">+ Nueva persona</button></div>
   <div class="mut" style="margin-bottom:6px">${l.length} personas</div>
-  <div class="grid">${l.map(x=>`<div class="card cc" style="cursor:pointer;--cc:${colPer(x)};--ccbg:${colPer(x)}0a;--ccsh:${colPer(x)}55" data-act="perd" data-id="${x.id}"><span class="ccav" aria-hidden="true">${esc(inic(x.nombre))}</span><b>${esc(x.nombre||'(sin nombre)')}</b><div class="mut">${splitC(x.telefono).map(esc).join(' · ')}</div><div style="margin-top:6px">${S.vin.filter(v=>v.persona===x.id).map(v=>`<div><span class="mut">${esc(v.vinculo||'Vínculo')}:</span> ${esc(dirDe(v))}${locDe(v)?` <span class="mut">· ${esc(locDe(v))}</span>`:''}</div>`).join('')||'<span class="mut">Sin inmuebles vinculados</span>'}</div></div>`).join('')}</div>`;
+  <div class="grid igual">${l.map(x=>`<div class="card cc" style="cursor:pointer;--cc:${colPer(x)};--ccbg:${colPer(x)}0a;--ccsh:${colPer(x)}55" data-act="perd" data-id="${x.id}"><span class="ccav" aria-hidden="true">${esc(inic(x.nombre))}</span><b>${esc(x.nombre||'(sin nombre)')}</b><div class="mut">${splitC(x.telefono).map(esc).join(' · ')}</div><div style="margin-top:6px">${S.vin.filter(v=>v.persona===x.id).map(v=>`<div><span class="mut">${esc(v.vinculo||'Vínculo')}:</span> ${esc(dirDe(v))}${locDe(v)?` <span class="mut">· ${esc(locDe(v))}</span>`:''}</div>`).join('')||'<span class="mut">Sin inmuebles vinculados</span>'}</div></div>`).join('')}</div>`;
 }
 let SELI=new Set(),PREVI=null;
 const OPSI=[['forma','Por forma de pago (mes elegido)'],['pend','No pagados por fecha de vencimiento (lo más próximo primero)'],['lista','Listado del mes (con los filtros de arriba)']];
