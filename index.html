@@ -316,6 +316,9 @@ header h1.logo img{height:54px;width:auto;display:block}
 header h1.logo span{font-family:var(--fh);font-size:13px;font-weight:800;letter-spacing:.16em;color:#043C91;text-transform:uppercase;white-space:nowrap;display:block}
 :root[data-skin="oscuro"] header h1.logo img{background:#ECF1F2;border-radius:6px;padding:4px 8px}:root[data-skin="oscuro"] header h1.logo span{color:#EEF2F7}
 @media(max-width:640px){header h1.logo img{height:40px}header h1.logo span{font-size:11px}}
+/* Alquileres: renglón "Total mensual" destacado en azul AMIA y más grande */
+:root:root tr.almtot th{background:var(--ac);color:#fff;font-size:16px;font-weight:700;padding:12px 10px;letter-spacing:.02em;text-transform:none;border-color:var(--ac)}
+:root:root[data-skin="oscuro"] tr.almtot th{color:#06142B}
 /* Nombre y Salir más chicos */
 :root:root .hdr-r #me{width:130px;height:30px;padding:4px 8px;font-size:13px}
 :root:root .hdr-r #out{padding:4px 10px;font-size:13px;min-height:0;height:30px;line-height:1}
@@ -873,7 +876,7 @@ function vAlqs(){
   return ajPanel()+`<div class="bar2"><input list="dlp" data-flt="aq" placeholder="Buscar dirección, localidad o inquilino…" value="${esc(F.aq||'')}"><select data-flt="av">${opts([['vig','Contratos vigentes'],['ven','Contratos vencidos'],['3','Vencen en los próximos 3 meses'],['6','Vencen en los próximos 6 meses'],['12','Vencen en los próximos 12 meses']],F.av,'Todos los contratos')}</select><input data-flt="am2" type="month" value="${m}"><select data-flt="ap">${opts([['no','Solo los que NO pagaron'],['si','Solo los que pagaron'],['nop','Todos: primero los que NO pagaron'],['sip','Todos: primero los que pagaron']],F.ap,'Pagaron y no pagaron')}</select><button class="btn" data-act="newalq">+ Alquiler</button><button class="btn s" data-act="alqxl">Descargar Excel</button><button class="btn s" data-act="alqpr">Imprimir</button></div>
   <div class="mut" style="margin-bottom:6px">${l.length} contratos</div>
   <div class="card wrap"><table class="zebra" style="min-width:760px"><tr><th>Dirección</th><th>Monto actual del alquiler</th><th>Inicio</th><th>Finalización</th><th>Pagado</th></tr>${l.map(c=>{const y=PC.get(c.id+'|'+m);return`<tr class="row" data-act="inm" data-id="${c.inmueble}" data-t="alq"><td><b>${esc(dir(c))}</b></td><td>${c.monto!=null?(c.moneda==='USD'?'USD ':'$ ')+fnum(c.monto):'—'}</td><td>${esc(my(c.inicio))}</td><td>${esc(my(c.fin))}</td><td>${cubreMes(c,m)?siNo(y&&y.pagado):'<span class="mut" title="El contrato no estaba vigente ese mes">—</span>'}</td></tr>`}).join('')}
-  <tr><th>Total mensual</th><th colspan="4">$ ${fnum(tot.ARS)} &nbsp;·&nbsp; USD ${fnum(tot.USD)}</th></tr></table></div>`;
+  <tr class="almtot"><th>Total mensual</th><th colspan="4">$ ${fnum(tot.ARS)} &nbsp;·&nbsp; USD ${fnum(tot.USD)}</th></tr></table></div>`;
 }
 const PAL=['#1d6b5a','#c2410c','#2563eb','#92660a','#6d28d9','#b91c1c','#0e7490','#4d7c0f','#9d174d','#475569'];
 const PAL_V=['#22D3EE','#A78BFA','#FB7185','#34D399','#FBBF24','#F472B6','#60A5FA','#2DD4BF','#FB923C','#94A3B8'];
