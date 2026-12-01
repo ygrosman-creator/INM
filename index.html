@@ -301,6 +301,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acbg);border-col
 a{color:var(--ac)}.dlink{color:var(--amag)}
 :root #dlg{--bg:#ECF1F2;--card:#FFFFFF;--tx:#111111;--mut:#5B6670;--bd:#D8E0E4;--bd2:#E6ECEE;--head:#F4F7F8;--stripe:#F2F6F7;--ac:#043C91;--onac:#FFFFFF;--acbg:#E2EAF6;--nb:#E9EEF1;--nt:#2B3440}
 :root[data-skin="oscuro"] #dlg{--bg:#0A1220;--card:#111D31;--tx:#EEF2F7;--mut:#9AA8BC;--bd:#22324D;--bd2:#1A2840;--head:#16243B;--stripe:#14223A;--ac:#5B9BF5;--onac:#06142B;--acbg:rgba(91,155,245,.14);--nb:#1A2840;--nt:#DCE4EF}
+/* Oficios: una tarjeta por tema, con los oficios de la cadena uno abajo del otro */
+.ofic{margin-bottom:12px;border-left:5px solid var(--ac)}.ofil{margin-top:10px}
+.ofi1{border-top:1px solid var(--bd2);padding:10px 0 10px 14px;position:relative}.ofi1:before{content:'';position:absolute;left:0;top:16px;width:7px;height:7px;border-radius:50%;background:var(--ac)}
+.ofi1.hit{background:var(--acbg);border-radius:4px}.ofinot{margin-top:6px;padding:6px 10px;border-left:3px solid var(--bd);font-size:14px}.ofires{margin-top:8px;padding:8px 10px;background:var(--stripe);border-radius:4px}
 /* Donaciones disponibles: línea y dibujo en el verde de AMIA */
 .dficha.dfd-disponible{border-left-color:var(--agreen,#20B038)}.delic svg{color:var(--agreen,#20B038)}
 #ddlg{border-radius:var(--rad)}
@@ -314,8 +318,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',minimumFractionDigits:0,maximumFractionDigits:2}).format(n||0);
 const today=()=>new Date().toISOString().slice(0,10);
-const COL={prop:'propiedades',rep:'reparaciones',pre:'presupuestos',pag:'pagos',prov:'proveedores',opc:'opciones',per:'personas',vin:'vinculos',doc:'documentos',nov:'novedades_legales',sep:'sepelios',imp:'impuestos',ipe:'impuestos_periodos',con:'contratos',cpa:'alquiler_pagos',llv:'llaves',caj:'contratos_ajustes'};
-const S={prop:[],rep:[],pre:[],pag:[],prov:[],opc:[],per:[],vin:[],doc:[],nov:[],sep:[],imp:[],ipe:[],con:[],cpa:[],llv:[],caj:[]};
+const COL={prop:'propiedades',rep:'reparaciones',pre:'presupuestos',pag:'pagos',prov:'proveedores',opc:'opciones',per:'personas',vin:'vinculos',doc:'documentos',nov:'novedades_legales',sep:'sepelios',imp:'impuestos',ipe:'impuestos_periodos',con:'contratos',cpa:'alquiler_pagos',llv:'llaves',caj:'contratos_ajustes',ofi:'oficios'};
+const S={prop:[],rep:[],pre:[],pag:[],prov:[],opc:[],per:[],vin:[],doc:[],nov:[],sep:[],imp:[],ipe:[],con:[],cpa:[],llv:[],caj:[],ofi:[]};
 const ESTADOS=['PENDIENTE DE REVISIÓN','SOLICITADO PRESUPUESTO','EN EJECUCIÓN','FINALIZADO'];
 const PRIO=['Baja','Normal','Alta','Urgente'],CATS=['Plomería','Electricidad','Albañilería','Pintura','Techos','Ascensores','Seguridad','Otros'];
 const PEST=['Recibido','En evaluación','Aprobado','Rechazado','Vencido'],MEDIOS=['Transferencia','Cheque','Efectivo','Otro'],EPROP=['ALQUILADO','EN ALQUILER','A LA VENTA','EN COMODATO','DE AMIA','VARIOS'];
@@ -677,6 +681,76 @@ function vImps(){
   <div class="card wrap"><table style="min-width:900px"><tr><th>Inmueble</th><th>Impuesto</th><th>Tipo</th><th>Nº de cliente</th><th>Forma de pago</th><th>Importe</th><th>Vencimiento</th><th>Pagado</th></tr>${l.map(i=>{const x=PM.get(i.id+'|'+m);return`<tr class="row" data-act="impd" data-id="${i.id}"><td>${esc(impDir(i)||'—')}</td><td>${esc(i.concepto||'')}</td><td>${esc(i.tipo||'')}</td><td>${esc(i.nro_cliente||'')}</td><td>${esc(i.forma_pago||'')}</td><td>${x&&x.importe!=null?fmt(x.importe)+rarB(x):'—'}</td><td>${x&&x.vencimiento?fd(x.vencimiento):''}</td><td>${siNo(x&&x.pagado)}</td></tr>`}).join('')}${(()=>{const EXC=['INQUILINOS - PROPIETARIOS','EXENTO','NO PAGAR'],pg=l.filter(i=>!EXC.includes(String(i.forma_pago||'').trim().toUpperCase())).map(i=>PM.get(i.id+'|'+m)).filter(x=>x&&x.pagado===true);return`<tr class="tot"><th colspan="5">Total pagado · ${MESES[+m.slice(5,7)-1].toLowerCase()} ${m.slice(0,4)}<div class="mut" style="font-weight:400;text-transform:none;letter-spacing:0">${pg.length} impuesto${pg.length===1?'':'s'}</div></th><th colspan="3" style="font-size:15px">${fmt(sum(pg,x=>x.importe))}</th></tr>`})()}</table></div>
   <h2>Informes de impuestos</h2><div class="card"><div class="mut noprint" style="margin-bottom:8px">Usan los filtros y el mes de arriba. Elegí uno o varios, mirá la vista previa y descargá el Excel.</div>${OPSI.map(([k,t])=>`<label class="chk"><input type="checkbox" data-chki="${k}" ${SELI.has(k)?'checked':''}> ${t}</label>`).join('')}<div class="bar2" style="margin-top:6px"><button class="btn" data-act="previ">Vista previa</button>${PREVI&&PREVI.length?'<button class="btn s" data-act="dli">Descargar Excel</button><button class="btn s" data-act="printcard" data-title="Impuestos">Imprimir</button>':''}</div>${PREVI?PREVI.map(p=>`<h2>${p.label}</h2>${p.res.length?tbl(p.res):'<div class="empty">No hay datos para mostrar.</div>'}`).join(''):''}</div>`;
 }
+/* ---------- OFICIOS ----------
+   Cada oficio tiene fecha de ingreso, tema, archivo(s), fecha de respuesta, desde dónde se envió y la respuesta.
+   Los del mismo tema forman una "cadena" (se agrupan por el tema, sin importar mayúsculas ni acentos).
+   Tiene su propio buscador (no aparece en el buscador general). */
+const ofiK=s=>nrm(s).replace(/\s+/g,' ').trim();
+const OFI_ED=()=>ROL==='admin'||ROL==='editor';
+const ofiTxt=o=>nrm([o.tema,o.respuesta,o.enviada_desde,o.notas,o.por,fd(o.fecha_ingreso),fd(o.fecha_respuesta),...(o.adjuntos||[]).map(a=>a.name)].join(' '));
+function vOfi(){
+  const q=nrm(F.oq||'').split(/\s+/).filter(Boolean),ok=o=>q.every(w=>ofiTxt(o).includes(w));
+  const g=new Map();S.ofi.forEach(o=>{const k=ofiK(o.tema);if(!g.has(k))g.set(k,[]);g.get(k).push(o)});
+  const ult=l=>l.reduce((m,o)=>String(o.fecha_ingreso||'')>m?String(o.fecha_ingreso||''):m,'');
+  const cad=[...g.values()].filter(l=>!q.length||l.some(ok)).sort((a,b)=>ult(b).localeCompare(ult(a))||String(a[0].tema).localeCompare(String(b[0].tema)));
+  const ed=OFI_ED(),sinR=S.ofi.filter(o=>!o.fecha_respuesta&&!String(o.respuesta||'').trim()).length;
+  const uno=(o,n,tot)=>`<div class="ofi1${q.length&&ok(o)?' hit':''}">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:start;flex-wrap:wrap"><div><b>${tot>1?`Oficio ${n} de ${tot} · `:''}Ingresó el ${o.fecha_ingreso?fd(o.fecha_ingreso):'—'}</b>${o.fecha_respuesta||String(o.respuesta||'').trim()?'':' '+bd('Sin respuesta','w')}</div>${ed?`<button class="btn x" data-act="ofied" data-id="${o.id}">Editar</button>`:''}</div>
+    <div style="margin-top:4px">${(o.adjuntos||[]).length?(o.adjuntos||[]).map(a=>'📎 '+att(a)).join(' &nbsp; '):'<span class="mut">Sin archivo adjunto</span>'}</div>
+    ${o.fecha_respuesta||o.enviada_desde||o.respuesta?`<div class="ofires"><div class="mut" style="font-size:12px">Respuesta${o.fecha_respuesta?' del '+fd(o.fecha_respuesta):''}</div>${o.enviada_desde?`<div><b>Enviada desde:</b> ${esc(o.enviada_desde)}</div>`:''}${o.respuesta?`<div style="white-space:pre-wrap;margin-top:4px">${esc(o.respuesta)}</div>`:''}</div>`:''}${o.notas?`<div class="ofinot"><b>Notas:</b> <span style="white-space:pre-wrap">${esc(o.notas)}</span></div>`:''}</div>`;
+  return`<div class="bar2"><input data-flt="oq" placeholder="Buscar en oficios: cualquier palabra del tema, la respuesta, desde dónde se envió, el archivo o una fecha…" value="${esc(F.oq||'')}" style="flex:1 1 320px">${ed?'<button class="btn" data-act="ofinew">+ Nuevo oficio</button>':''}</div>
+  <div class="mut" style="margin-bottom:8px">${S.ofi.length} oficio${S.ofi.length===1?'':'s'} en ${g.size} tema${g.size===1?'':'s'}${sinR?` · <b>${sinR} sin respuesta</b>`:''}${q.length?` · ${cad.length} tema${cad.length===1?'':'s'} con resultados`:''}</div>
+  ${cad.length?cad.map(l=>{l=l.slice().sort((a,b)=>String(a.fecha_ingreso||'').localeCompare(String(b.fecha_ingreso||''))||String(a.created_at||'').localeCompare(String(b.created_at||'')));
+    return`<div class="card ofic"><div style="display:flex;justify-content:space-between;gap:8px;align-items:start;flex-wrap:wrap"><div><div class="mut" style="font-size:11px;text-transform:uppercase;letter-spacing:.08em">Tema${l.length>1?` · cadena de ${l.length} oficios`:''}</div><h3 style="margin:2px 0 0;font-size:17px">${esc(l[l.length-1].tema)}</h3></div>${ed?`<button class="btn s" data-act="ofiadd" data-id="${l[0].id}">+ Agregar oficio a esta cadena</button>`:''}</div>
+    <div class="ofil">${l.map((o,i)=>uno(o,i+1,l.length)).join('')}</div></div>`}).join('')
+  :`<div class="card empty">${S.ofi.length?'Ningún oficio coincide con la búsqueda.':'Todavía no hay oficios cargados.'}</div>`}`;
+}
+// Temas parecidos: comparten la mayoría de las palabras importantes, o el texto es casi igual (errores de tipeo)
+const OFI_STOP=new Set(['de','del','la','las','el','los','y','e','o','en','a','al','por','para','con','sin','s','n','nro','no','num','numero','oficio','oficios','re','ref','expte','exp','expediente','causa','autos','c','sa','srl']);
+const ofiPal=s=>ofiK(s).replace(/[^a-z0-9ñ ]+/g,' ').split(/\s+/).filter(w=>w&&!OFI_STOP.has(w)&&(w.length>2||/\d/.test(w)));
+const ofiLev=(a,b)=>{if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]};
+function ofiSim(tema,sin){
+  const a=ofiPal(tema),ka=ofiK(tema),g=new Map();S.ofi.forEach(o=>{const k=ofiK(o.tema);if(!g.has(k))g.set(k,[]);g.get(k).push(o)});
+  const out=[];g.forEach((l,k)=>{if(sin&&k===ofiK(sin))return;const b=ofiPal(l[0].tema);if(!a.length||!b.length)return;
+    const igual=w=>x=>x===w||(w.length>4&&x.length>4&&ofiLev(w,x)<=1),comun=a.filter(w=>b.some(igual(w))).length;
+    const pal=comun/Math.min(a.length,b.length),txt=1-ofiLev(ka,k)/Math.max(ka.length,k.length);
+    const sc=Math.max(pal,txt);if((pal>=.6&&comun>=1&&(comun>=2||Math.min(a.length,b.length)===1))||txt>=.8)out.push({tema:l[l.length-1].tema,n:l.length,u:l.reduce((m,o)=>String(o.fecha_ingreso||'')>m?String(o.fecha_ingreso||''):m,''),sc})});
+  return out.sort((x,y)=>y.sc-x.sc).slice(0,3);
+}
+function fOfi(o,tema){
+  const temas=[...new Set(S.ofi.map(x=>x.tema).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));const v=o||{fecha_ingreso:today(),tema:tema||'',adjuntos:[]};
+  dOpen(`${dHead(o?'Editar oficio':tema?'Nuevo oficio en la cadena':'Nuevo oficio',o?o.tema:tema?tema:'Si el tema ya existe, el oficio se suma a esa cadena.')}
+  <form id="dofi" data-id="${o?o.id:''}" style="margin-top:10px"><div class="r2">${L('Fecha de ingreso *',`<input name="fecha_ingreso" type="date" required value="${esc(v.fecha_ingreso||'')}">`)}${L('Tema *',`<input name="tema" required list="dofitemas" value="${esc(v.tema||'')}" ${tema&&!o?'':'autofocus'} placeholder="Elegí uno existente o escribí uno nuevo">`)}</div>
+  <datalist id="dofitemas">${temas.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
+  ${L('Adjuntar oficio',`${(v.adjuntos||[]).map((a,i)=>`<label class="chk" style="display:flex;gap:6px;align-items:center"><span>📎 ${att(a)}</span><span class="mut" style="margin-left:auto"><input type="checkbox" name="quitar" value="${i}" style="width:auto"> quitar</span></label>`).join('')}<input type="file" name="files" multiple>`)}
+  <div class="r2" style="margin-top:6px">${L('Fecha de respuesta',`<input name="fecha_respuesta" type="date" value="${esc(v.fecha_respuesta||'')}">`)}${L('Enviada desde:',`<input name="enviada_desde" value="${esc(v.enviada_desde||'')}" placeholder="Mail, área, persona o medio por el que se respondió">`)}</div>
+  ${L('Respuesta enviada',`<textarea name="respuesta" rows="6" ${tema&&!o?'autofocus':''}>${esc(v.respuesta||'')}</textarea>`)}
+  ${L('Notas',`<textarea name="notas" rows="3" placeholder="Notas internas sobre este oficio">${esc(v.notas||'')}</textarea>`)}
+  <div id="dofisim"></div>
+  <div class="bar2" style="margin-top:14px;justify-content:flex-end">${o?`<button type="button" class="btn d" data-act="ofidel" data-id="${o.id}" style="margin-right:auto">Eliminar</button>`:''}<button type="button" class="btn s" data-dact="cerrar">Cancelar</button><button class="btn" type="submit">${o?'Guardar cambios':'Guardar oficio'}</button></div></form>`);
+}
+document.addEventListener('submit',async e=>{
+  const f=e.target;if(f.id!=='dofi')return;e.preventDefault();if(f.dataset.busy)return;
+  const fdt=new FormData(f),v={},id=f.dataset.id;for(const k of ['fecha_ingreso','tema','fecha_respuesta','enviada_desde','respuesta','notas'])v[k]=String(fdt.get(k)||'').trim();
+  if(!v.tema)return toast('Falta el tema.');if(!v.fecha_ingreso)return toast('Falta la fecha de ingreso.');
+  // Si el tema coincide con uno existente (sin importar mayúsculas ni acentos), se usa el mismo texto para que quede en la misma cadena
+  const ex=S.ofi.find(x=>ofiK(x.tema)===ofiK(v.tema));if(ex)v.tema=ex.tema;
+  // Si no es igual pero se PARECE a un tema existente, preguntar si se suma a esa cadena (una sola vez por guardado)
+  const prev=id?by(S.ofi,id):null;
+  if(!ex&&!f.dataset.decidido&&(!prev||ofiK(prev.tema)!==ofiK(v.tema))){const sim=ofiSim(v.tema,prev&&prev.tema);
+    if(sim.length){$('#dofisim').innerHTML=`<div class="card" style="margin-top:12px;border-left:5px solid var(--amag,#D60270)"><b>¿Este oficio es del mismo tema que ${sim.length>1?'alguno de estos':'este'}?</b><div class="mut" style="margin:2px 0 8px">“${esc(v.tema)}” se parece a ${sim.length>1?'temas que ya tienen':'un tema que ya tiene'} cadena.</div>${sim.map(s=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><button type="button" class="btn" data-act="ofiuse" data-t="${esc(s.tema)}">Sí, sumar a la cadena de “${esc(s.tema)}”</button><span class="mut">${s.n} oficio${s.n>1?'s':''} · último ${s.u?fd(s.u):'—'}</span></div>`).join('')}<button type="button" class="btn s" data-act="ofinuevo">No, es un tema nuevo</button></div>`;
+      $('#dofisim').scrollIntoView({block:'nearest',behavior:'smooth'});return}}
+  v.fecha_respuesta=v.fecha_respuesta||null;
+  const o=id?by(S.ofi,id):null,quitar=new Set(fdt.getAll('quitar').map(Number));let adj=((o&&o.adjuntos)||[]).filter((a,i)=>!quitar.has(i));
+  f.dataset.busy='1';const btn=f.querySelector('[type=submit]');btn.disabled=true;
+  try{
+    const files=[...(f.querySelector('[name=files]').files||[])];if(files.length)toast('Subiendo archivo…');
+    for(const fl of files){const x=await w(()=>ASSETS.upload(fl));if(!x)return;adj.push({id:x.id,url:x.url,name:fl.name,fecha:today()})}
+    v.adjuntos=adj;
+    const ok=id?await w(async()=>{await DB.doc('oficios/'+id).update(v);return true}):await w(async()=>{await DB.collection('oficios').add({...v,por:me()||UEMAIL});return true});
+    if(ok){dClose();toast(id?'Oficio guardado ✓':ex?'Oficio agregado a la cadena “'+v.tema+'” ✓':'Oficio guardado ✓',3500);render()}
+  }finally{delete f.dataset.busy;btn.disabled=false}
+});
 // ¿El contrato estaba vigente en el mes m (AAAA-MM)? (empezó antes o durante ese mes y no había terminado)
 const cubreMes=(c,m)=>{const i=String(c.inicio||'').slice(0,7),f=String(c.fin||'').slice(0,7);return(!i||i<=m)&&(!f||f>=m)};
 function vAlqs(){
@@ -971,9 +1045,9 @@ function vInf(){
   <div class="card" style="margin-top:12px"><div class="ihead"><b class="ttl" style="margin:0">Informe de inmuebles</b><span class="ipill">${INF.cnt||0} inmuebles</span><span class="ipill">${ncol} columnas</span><span style="flex:1"></span>${INF.prev.length?'<button class="btn s noprint" data-act="infdl">Excel</button><button class="btn s noprint" data-act="printcard" data-title="Informe de inmuebles">PDF / Imprimir</button>':''}</div>
   ${INF.prev.length?tbl(INF.prev):'<div class="empty">No hay inmuebles con esos filtros.</div>'}</div></div>`;
 }
-const TABS=[['ini','Inicio',vIni],['kan','Tablero',vKan],['reps','Reparaciones',vReps],['pagos','Control de pagos',vPagos],['res','Resumen económico',vRes],['provs','Proveedores',vProvs],['props','Inmuebles',vProps],['pers','Personas',vPers],['alqs','Alquileres',vAlqs],['imps','Impuestos',vImps],['inf','Informes',vInf],['graf','Gráficos',vGraf]];
+const TABS=[['ini','Inicio',vIni],['kan','Tablero',vKan],['reps','Reparaciones',vReps],['pagos','Control de pagos',vPagos],['res','Resumen económico',vRes],['provs','Proveedores',vProvs],['props','Inmuebles',vProps],['pers','Personas',vPers],['alqs','Alquileres',vAlqs],['imps','Impuestos',vImps],['inf','Informes',vInf],['graf','Gráficos',vGraf],['ofi','Oficios',vOfi]];
 // Frase grande de cada pantalla (debajo del rótulo con el nombre de la sección)
-const FRASES={ini:'Todo de un vistazo.',kan:'Qué se arregló, cuánto costó y qué falta pagar.',reps:'Cada arreglo, con su presupuesto y su pago.',pagos:'Lo aprobado, lo pagado y lo que falta.',res:'Cuánto se gastó en reparaciones y en qué.',provs:'Quién trabaja con nosotros y cuánto cobró.',props:'Todos los inmuebles, con su situación al día.',pers:'Inquilinos, donantes y contactos.',alqs:'Quién pagó, cuánto y cuándo ajusta.',imps:'Qué vence, qué se pagó y qué falta.',inf:'Informes listos para descargar.',graf:'La cartera en números.'};
+const FRASES={ini:'Todo de un vistazo.',kan:'Qué se arregló, cuánto costó y qué falta pagar.',reps:'Cada arreglo, con su presupuesto y su pago.',pagos:'Lo aprobado, lo pagado y lo que falta.',res:'Cuánto se gastó en reparaciones y en qué.',provs:'Quién trabaja con nosotros y cuánto cobró.',props:'Todos los inmuebles, con su situación al día.',pers:'Inquilinos, donantes y contactos.',alqs:'Quién pagó, cuánto y cuándo ajusta.',imps:'Qué vence, qué se pagó y qué falta.',ofi:'Cada oficio, con su respuesta, agrupado por tema.',inf:'Informes listos para descargar.',graf:'La cartera en números.'};
 function render(){
   if(!DB){$('#app').innerHTML='<div class="card empty">Cargando…</div>';return}
   const a=document.activeElement;if(a&&a.dataset&&a.dataset.flt&&a.tagName==='INPUT'&&a.type==='text')return;
@@ -1100,6 +1174,12 @@ document.addEventListener('click',async ev=>{
   else if(a==='infusu'){INF.tg=new Set(['USUCAPIÓN']);INF.tm='todas';INF.g=new Set(['usucapion']);INF.sub=false;INF.av='';INF.ai='';INF.q='usu';view='inf';render();scrollTo(0,0)}
   else if(a==='infcom'){INF.tg=new Set(['COMODATO']);INF.tm='todas';INF.g=new Set(['comodato','personas']);INF.sub=false;INF.av='';INF.ai='';INF.q='com';view='inf';render();scrollTo(0,0)}
   else if(a==='infdl')dlInf();
+  else if(a==='ofinew')fOfi(null);
+  else if(a==='ofiuse'||a==='ofinuevo'){const f=$('#dofi');if(f){if(a==='ofiuse')f.tema.value=t.dataset.t;f.dataset.decidido='1';f.requestSubmit()}}
+  else if(a==='ofiadd'){const o=by(S.ofi,t.dataset.id);fOfi(null,o&&o.tema)}
+  else if(a==='ofied'){const o=by(S.ofi,t.dataset.id);if(o)fOfi(o)}
+  else if(a==='ofidel'){if(t.dataset.ok!=='1'){t.dataset.ok='1';t.textContent='¿Eliminar? No se puede deshacer';return}
+    if(await w(async()=>{await DB.doc('oficios/'+t.dataset.id).delete();return true})){dClose();toast('Oficio eliminado',3000);render()}}
   else if(a==='rarok'){const z=by(S.ipe,t.dataset.id);if(z){RAROS_OPEN=true;RAROS_C=null;if(await upd('ipe',z.id,{importe_revisado:z.importe})){RAROS_C=null;toast('Marcado como revisado ✓',2500);render()}}}
   else if(a==='printcard'){try{const el=t.closest('.card').cloneNode(true);el.querySelectorAll('.noprint,.bar2,label.chk,details').forEach(x=>x.remove());printHtml(t.dataset.title||'Informe',el.innerHTML)}catch(e){window.print()}}
   else if(a==='alqxl'){if(!window.XLSX)return toast('No se pudo cargar el generador de Excel.');const d=alqRows(false),w=XLSX.utils.json_to_sheet(d);w['!cols']=Object.keys(d[0]).map(c=>({wch:Math.max(16,c.length+2)}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,w,'Alquileres');XLSX.writeFile(wb,'alquileres.xlsx')}
@@ -1320,7 +1400,8 @@ const ICO={menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
   alqs:'<circle cx="7.5" cy="15.5" r="5.5"/><path d="M21 2l-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>',
   imps:'<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M8 7h8M8 11h8M8 15h5"/>',
   inf:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
-  graf:'<path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>'};
+  graf:'<path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
+  ofi:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'};
 const ico=k=>`<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]||''}</svg>`;
 let NAVX=false;
 document.addEventListener('click',e=>{if(NAVX&&e.target.isConnected&&!e.target.closest('.mwrap')){NAVX=false;$('#root').classList.remove('navx')}});
