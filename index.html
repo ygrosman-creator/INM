@@ -312,7 +312,7 @@ header .brand{display:flex;align-items:center;gap:26px}
 /* Las tres rayitas: abajo (a la altura de INMUEBLES AMIA) y bien a la izquierda; el logo sigue alineado con la fecha */
 header .brand .mwrap{align-self:flex-end;margin-left:-12px;margin-bottom:-6px}
 header h1.logo{display:flex;flex-direction:row;align-items:stretch;gap:8px;margin:0;line-height:1}
-header h1.logo .estrella{height:70px;width:auto;display:block;flex:none}
+header h1.logo .estrella{height:60px;width:auto;display:block;flex:none;align-self:center}
 header h1.logo .logocol{display:flex;flex-direction:column;justify-content:space-between;gap:4px}
 header h1.logo .word{height:46px;width:auto;display:block}
 header h1.logo .inm{font-family:var(--fh);font-size:13px;font-weight:800;color:#fff;background:#003F87;padding:2px 0;box-sizing:border-box;line-height:16px;text-transform:uppercase;white-space:nowrap;display:block;text-align:center;overflow:hidden}
@@ -1535,7 +1535,7 @@ fechasTop();setInterval(fechasTop,60000);
 // "INMUEBLES AMIA" del mismo ancho que el logo, y las fechas de la barra azul empiezan donde empieza el logo
 function hdrAjuste(){try{const img=$('header h1.logo .word'),sp=$('header h1.logo .inm'),tb=$('#topbar .tbin');if(!img||!img.complete||!img.getBoundingClientRect().width)return;
   const iw=img.getBoundingClientRect().width,n=sp.textContent.length;sp.style.letterSpacing='0px';sp.style.paddingLeft='0px';sp.style.width='auto';const rg0=document.createRange();rg0.selectNodeContents(sp);const tw=rg0.getBoundingClientRect().width,ls=Math.min(9,Math.max(0,(iw-28-tw)/(n-1)));
-  sp.style.width=iw+'px';sp.style.letterSpacing=ls+'px';sp.style.paddingLeft=ls+'px';const es=$('header h1.logo .estrella');if(es){es.style.height='';const h=Math.round(sp.getBoundingClientRect().bottom-img.getBoundingClientRect().top);if(h>20)es.style.height=h+'px'}
+  sp.style.width=iw+'px';sp.style.letterSpacing=ls+'px';sp.style.paddingLeft=ls+'px';const es=$('header h1.logo .estrella');if(es){es.style.height='';const h=Math.round(sp.getBoundingClientRect().bottom-img.getBoundingClientRect().top);if(h>20)es.style.height=Math.round(h*.86)+'px'}
 }catch(e){}}
 (()=>{const img=$('header h1.logo .word');if(img)img.addEventListener('load',hdrAjuste);addEventListener('resize',hdrAjuste);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(hdrAjuste);setTimeout(hdrAjuste,50);setTimeout(hdrAjuste,800)})();
 // Buscador global (Ctrl + K)
