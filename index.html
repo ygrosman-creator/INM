@@ -321,6 +321,11 @@ header h1.logo .inm{font-family:var(--fh);font-size:13px;font-weight:800;color:#
 /* Alquileres: renglón "Total mensual" destacado en azul AMIA y más grande */
 :root:root tr.almtot th{background:var(--ac);color:#fff;font-size:16px;font-weight:700;padding:12px 10px;letter-spacing:.02em;text-transform:none;border-color:var(--ac)}
 :root:root[data-skin="oscuro"] tr.almtot th{color:#06142B}
+/* Tablero: cada tarjeta lleva a la izquierda una rayita del color del circulito de su columna
+   (cambia sola cuando el arreglo pasa de columna) y se levanta al pasar el mouse */
+.col .kc{border-left:4px solid #EF4444!important;transition:transform .15s ease,box-shadow .15s ease}
+.col.c1 .kc{border-left-color:var(--orange)!important}.col.c2 .kc{border-left-color:#3B82F6!important}.col.c3 .kc{border-left-color:var(--ac)!important}
+.col .kc:hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(4,60,145,.16)}
 /* Inmuebles y Personas: todas las tarjetas del mismo alto y ancho */
 .grid.igual{grid-auto-rows:1fr}.grid.igual>.card{height:100%;box-sizing:border-box;margin:0}
 /* Barras de búsqueda y filtros: buscador, desplegables y listas con el mismo color, borde, alto y esquinas */
