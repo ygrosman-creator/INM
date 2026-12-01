@@ -306,6 +306,13 @@ a{color:var(--ac)}.dlink{color:var(--amag)}
 .ofic{margin-bottom:8px;border-left:5px solid var(--ac);padding:10px 14px}.ofil{margin-top:8px;border-top:1px solid var(--bd2)}
 .ofih{display:flex;align-items:flex-start;gap:12px;cursor:pointer}.ofih:hover .ofit{text-decoration:underline}.ofit{font-size:16px;display:block;margin-top:2px}
 .ofiar{color:var(--ac);font-size:18px;flex:none;line-height:1}
+.ofi2{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin-top:8px}@media(max-width:700px){.ofi2{grid-template-columns:1fr}}
+.ofibox{background:var(--stripe);border:1px solid var(--bd2);border-radius:6px;padding:10px 12px}
+.ofisecT{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ac);margin-bottom:6px}
+.ofitx{white-space:pre-wrap;margin-top:8px;padding:8px 10px;background:var(--card);border:1px solid var(--bd2);border-radius:4px}
+.ofiok{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:8px 10px;border:1px dashed var(--bd);border-radius:6px;cursor:pointer;background:var(--card)}
+.ofiok input{width:20px;height:20px;margin:1px 0 0;flex:none}.ofiok.si{border-style:solid;border-color:var(--ok);background:var(--okbg)}
+.ofisec{border:1px solid var(--bd2);border-radius:6px;padding:10px 12px 12px;margin-bottom:10px;background:var(--stripe)}
 .ofi1{border-top:1px solid var(--bd2);padding:10px 0 10px 14px;position:relative}.ofi1:before{content:'';position:absolute;left:0;top:16px;width:7px;height:7px;border-radius:50%;background:var(--ac)}
 .ofi1.hit{background:var(--acbg);border-radius:4px}.ofinot{margin-top:6px;padding:6px 10px;border-left:3px solid var(--bd);font-size:14px}.ofires{margin-top:8px;padding:8px 10px;background:var(--stripe);border-radius:4px}
 /* Donaciones disponibles: línea y dibujo en el verde de AMIA */
@@ -701,9 +708,17 @@ function vOfi(){
   const est=o=>!resp(o)?bd('Sin respuesta','w'):o.recepcion_confirmada?bd('✓ Recepción confirmada','o'):bd('Respondido · falta confirmar recepción','y');
   const uno=(o,n,tot)=>`<div class="ofi1${q.length&&ok(o)?' hit':''}">
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:start;flex-wrap:wrap"><div><b>${tot>1?`Oficio ${n} de ${tot} · `:''}Ingresó el ${o.fecha_ingreso?fd(o.fecha_ingreso):'—'}</b> ${est(o)}</div>${ed?`<button class="btn x" data-act="ofied" data-id="${o.id}">Editar</button>`:''}</div>
-    <div style="margin-top:4px">${(o.adjuntos||[]).length?(o.adjuntos||[]).map(a=>'📎 '+att(a)).join(' &nbsp; '):'<span class="mut">Sin archivo adjunto</span>'}</div>
-    ${resp(o)||o.enviada_desde?`<div class="ofires"><div class="mut" style="font-size:12px">Respuesta${o.fecha_respuesta?' del '+fd(o.fecha_respuesta):''}</div>${o.enviada_desde?`<div><b>Enviada desde:</b> ${esc(o.enviada_desde)}</div>`:''}${o.respuesta?`<div style="white-space:pre-wrap;margin-top:4px">${esc(o.respuesta)}</div>`:''}
-    <label class="chk" style="margin-top:6px"><input type="checkbox" data-ofirec="${o.id}" ${o.recepcion_confirmada?'checked':''} ${ed?'':'disabled'} style="width:auto"> Confirmación de recepción</label></div>`:''}${o.notas?`<div class="ofinot"><b>Notas:</b> <span style="white-space:pre-wrap">${esc(o.notas)}</span></div>`:''}</div>`;
+    <div class="ofi2">
+      <div class="ofibox"><div class="ofisecT">Oficio recibido</div><div><span class="mut">Ingresó el</span> <b>${o.fecha_ingreso?fd(o.fecha_ingreso):'—'}</b></div>
+        <div style="margin-top:6px">${(o.adjuntos||[]).length?(o.adjuntos||[]).map(a=>'📎 '+att(a)).join('<br>'):'<span class="mut">Sin archivo adjunto</span>'}</div></div>
+      <div class="ofibox"><div class="ofisecT">Respuesta</div>${resp(o)||o.enviada_desde?`
+        <div><span class="mut">Fecha:</span> <b>${o.fecha_respuesta?fd(o.fecha_respuesta):'—'}</b></div>
+        ${o.enviada_desde?`<div><span class="mut">Enviada desde:</span> <b>${esc(o.enviada_desde)}</b></div>`:''}
+        ${o.respuesta?`<div class="ofitx">${esc(o.respuesta)}</div>`:''}
+        <label class="ofiok${o.recepcion_confirmada?' si':''}"><input type="checkbox" data-ofirec="${o.id}" ${o.recepcion_confirmada?'checked':''} ${ed?'':'disabled'}> <span><b>Confirmación de recepción</b>${o.recepcion_confirmada?'':'<br><span class="mut">Pendiente</span>'}</span></label>`
+        :'<span class="mut">Todavía no se respondió.</span>'}</div>
+    </div>
+    ${o.notas?`<div class="ofinot"><b>Notas:</b> <span style="white-space:pre-wrap">${esc(o.notas)}</span></div>`:''}</div>`;
   return`<div class="bar2"><input data-flt="oq" placeholder="Buscar en oficios: cualquier palabra del tema, la respuesta, desde dónde se envió, el archivo o una fecha…" value="${esc(F.oq||'')}" style="flex:1 1 320px">${ed?'<button class="btn" data-act="ofinew">+ Nuevo oficio</button>':''}</div>
   <div class="mut" style="margin-bottom:8px">${S.ofi.length} oficio${S.ofi.length===1?'':'s'} en ${g.size} tema${g.size===1?'':'s'}${sinR?` · <b>${sinR} sin respuesta</b>`:''}${q.length?` · ${cad.length} tema${cad.length===1?'':'s'} con resultados`:''}</div>
   ${cad.length?cad.map(l=>{l=l.slice().sort((a,b)=>String(a.fecha_ingreso||'').localeCompare(String(b.fecha_ingreso||''))||String(a.created_at||'').localeCompare(String(b.created_at||'')));
@@ -731,13 +746,17 @@ function ofiSim(tema,sin){
 function fOfi(o,tema){
   const temas=[...new Set(S.ofi.map(x=>x.tema).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));const v=o||{fecha_ingreso:'',tema:tema||'',adjuntos:[]};
   dOpen(`${dHead(o?'Editar oficio':tema?'Nuevo oficio en la cadena':'Nuevo oficio',o?o.tema:tema?tema:'Si el tema ya existe, el oficio se suma a esa cadena.')}
-  <form id="dofi" data-id="${o?o.id:''}" style="margin-top:10px"><div class="r2">${L('Fecha de ingreso *',`<input name="fecha_ingreso" type="date" required value="${esc(v.fecha_ingreso||'')}">`)}${L('Tema *',`<input name="tema" required list="dofitemas" value="${esc(v.tema||'')}" ${tema&&!o?'':'autofocus'} placeholder="Elegí uno existente o escribí uno nuevo">`)}</div>
+  <form id="dofi" data-id="${o?o.id:''}" style="margin-top:10px">
+  <div class="ofisec"><div class="ofisecT">1 · Oficio recibido</div>
+  <div class="r2">${L('Fecha de ingreso *',`<input name="fecha_ingreso" type="date" required value="${esc(v.fecha_ingreso||'')}">`)}${L('Tema *',`<input name="tema" required list="dofitemas" value="${esc(v.tema||'')}" ${tema&&!o?'':'autofocus'} placeholder="Elegí uno existente o escribí uno nuevo">`)}</div>
   <datalist id="dofitemas">${temas.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
-  ${L('Adjuntar oficio',`${(v.adjuntos||[]).map((a,i)=>`<label class="chk" style="display:flex;gap:6px;align-items:center"><span>📎 ${att(a)}</span><span class="mut" style="margin-left:auto"><input type="checkbox" name="quitar" value="${i}" style="width:auto"> quitar</span></label>`).join('')}<input type="file" name="files" multiple>`)}
-  <div class="r2" style="margin-top:6px">${L('Fecha de respuesta',`<input name="fecha_respuesta" type="date" value="${esc(v.fecha_respuesta||'')}">`)}${L('Enviada desde:',`<input name="enviada_desde" value="${esc(v.enviada_desde||'')}" placeholder="Mail, área, persona o medio por el que se respondió">`)}</div>
+  ${L('Oficio adjunto',`${(v.adjuntos||[]).map((a,i)=>`<label class="chk" style="display:flex;gap:6px;align-items:center"><span>📎 ${att(a)}</span><span class="mut" style="margin-left:auto"><input type="checkbox" name="quitar" value="${i}" style="width:auto"> quitar</span></label>`).join('')}<input type="file" name="files" multiple>`)}</div>
+  <div class="ofisec"><div class="ofisecT">2 · Respuesta</div>
+  <div class="r2">${L('Fecha de respuesta',`<input name="fecha_respuesta" type="date" value="${esc(v.fecha_respuesta||'')}">`)}${L('Enviada desde:',`<input name="enviada_desde" value="${esc(v.enviada_desde||'')}" placeholder="Mail, área, persona o medio por el que se respondió">`)}</div>
   ${L('Respuesta enviada',`<textarea name="respuesta" rows="6" ${tema&&!o?'autofocus':''}>${esc(v.respuesta||'')}</textarea>`)}
-  <label class="chk" style="margin:6px 0 4px"><input type="checkbox" name="recepcion_confirmada" ${v.recepcion_confirmada?'checked':''} style="width:auto"> <b>Confirmación de recepción</b> <span class="mut">(tildalo cuando confirmen que recibieron la respuesta)</span></label>
-  ${L('Notas',`<textarea name="notas" rows="3" placeholder="Notas internas sobre este oficio">${esc(v.notas||'')}</textarea>`)}
+  <label class="ofiok"><input type="checkbox" name="recepcion_confirmada" ${v.recepcion_confirmada?'checked':''}> <span><b>Confirmación de recepción</b><br><span class="mut">Tildalo cuando confirmen que recibieron la respuesta.</span></span></label></div>
+  <div class="ofisec"><div class="ofisecT">3 · Notas</div>
+  <textarea name="notas" rows="3" placeholder="Notas internas sobre este oficio" style="width:100%">${esc(v.notas||'')}</textarea></div>
   <div id="dofisim"></div>
   <div class="bar2" style="margin-top:14px;justify-content:flex-end">${o?`<button type="button" class="btn d" data-act="ofidel" data-id="${o.id}" style="margin-right:auto">Eliminar</button>`:''}<button type="button" class="btn s" data-dact="cerrar">Cancelar</button><button class="btn" type="submit">${o?'Guardar cambios':'Guardar oficio'}</button></div></form>`);
 }
