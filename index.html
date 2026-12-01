@@ -306,7 +306,8 @@ a{color:var(--ac)}.dlink{color:var(--amag)}
 .ofic{margin-bottom:8px;border-left:5px solid var(--ac);padding:10px 14px}.ofil{margin-top:8px;border-top:1px solid var(--bd2)}
 .ofih{display:flex;align-items:flex-start;gap:12px;cursor:pointer}.ofih:hover .ofit{text-decoration:underline}.ofit{font-size:16px;display:block;margin-top:2px}
 .ofiar{color:var(--ac);font-size:18px;flex:none;line-height:1}
-.ofi2{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin-top:8px}@media(max-width:700px){.ofi2{grid-template-columns:1fr}}
+.ofi2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}@media(max-width:700px){.ofi2{grid-template-columns:1fr}}
+.ofiprev{margin:6px 0 10px}.ofiprev iframe{width:100%;height:380px;border:1px solid var(--bd);border-radius:4px;background:#fff}.ofiprev img{max-width:100%;max-height:380px;border:1px solid var(--bd);border-radius:4px;display:block}
 .ofibox{background:var(--stripe);border:1px solid var(--bd2);border-radius:6px;padding:10px 12px}
 .ofisecT{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ac);margin-bottom:6px}
 .ofitx{white-space:pre-wrap;margin-top:8px;padding:8px 10px;background:var(--card);border:1px solid var(--bd2);border-radius:4px}
@@ -697,6 +698,14 @@ function vImps(){
    Tiene su propio buscador (no aparece en el buscador general). */
 const ofiK=s=>nrm(s).replace(/\s+/g,' ').trim();
 const OFI_OPEN=new Set();   // temas abiertos en la lista (las tarjetas arrancan cerradas)
+// Vista previa de los adjuntos (PDF e imágenes). Los archivos son privados: se pide un enlace temporal y se guarda 50 minutos.
+const ofiPrevOk=a=>{const n=String((a&&a.name)||(a&&a.url)||'').toLowerCase();return/\.pdf$/.test(n)?'pdf':/\.(png|jpe?g|gif|webp|bmp)$/.test(n)?'img':''};
+const PREV_URL=new Map();
+async function ofiPrevLoad(){
+  for(const el of document.querySelectorAll('.ofiprev[data-prev]:not([data-ok])')){el.dataset.ok='1';const u=el.dataset.prev,path=u.replace(/^sb:/,'');let c=PREV_URL.get(path);
+    if(!c||c.t<Date.now()){try{const r=await sb.storage.from('adjuntos').createSignedUrl(path,3600);if(r.error||!r.data||!r.data.signedUrl)throw r.error||new Error('sin enlace');c={u:r.data.signedUrl,t:Date.now()+50*60e3};PREV_URL.set(path,c)}catch(e){el.innerHTML='<span class="mut">No se pudo mostrar la vista previa. Abrí el archivo con el enlace de arriba.</span>';continue}}
+    el.innerHTML=el.dataset.tipo==='pdf'?`<iframe src="${esc(c.u)}#view=FitH" title="Vista previa del oficio" loading="lazy"></iframe>`:`<a href="#" data-sign="${esc(u)}"><img src="${esc(c.u)}" alt="Vista previa del oficio"></a>`}
+}
 const OFI_ED=()=>ROL==='admin'||ROL==='editor';
 const ofiTxt=o=>nrm([o.tema,o.respuesta,o.enviada_desde,o.notas,o.por,fd(o.fecha_ingreso),fd(o.fecha_respuesta),...(o.adjuntos||[]).map(a=>a.name)].join(' '));
 function vOfi(){
@@ -710,7 +719,7 @@ function vOfi(){
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:start;flex-wrap:wrap"><div><b>${tot>1?`Oficio ${n} de ${tot} · `:''}Ingresó el ${o.fecha_ingreso?fd(o.fecha_ingreso):'—'}</b> ${est(o)}</div>${ed?`<button class="btn x" data-act="ofied" data-id="${o.id}">Editar</button>`:''}</div>
     <div class="ofi2">
       <div class="ofibox"><div class="ofisecT">Oficio recibido</div><div><span class="mut">Ingresó el</span> <b>${o.fecha_ingreso?fd(o.fecha_ingreso):'—'}</b></div>
-        <div style="margin-top:6px">${(o.adjuntos||[]).length?(o.adjuntos||[]).map(a=>'📎 '+att(a)).join('<br>'):'<span class="mut">Sin archivo adjunto</span>'}</div></div>
+        <div style="margin-top:6px">${(o.adjuntos||[]).length?(o.adjuntos||[]).map(a=>'📎 '+att(a)+(ofiPrevOk(a)?`<div class="ofiprev" data-prev="${esc(a.url)}" data-tipo="${ofiPrevOk(a)}"><span class="mut">Cargando vista previa…</span></div>`:'')).join(''):'<span class="mut">Sin archivo adjunto</span>'}</div></div>
       <div class="ofibox"><div class="ofisecT">Respuesta</div>${resp(o)||o.enviada_desde?`
         <div><span class="mut">Fecha:</span> <b>${o.fecha_respuesta?fd(o.fecha_respuesta):'—'}</b></div>
         ${o.enviada_desde?`<div><span class="mut">Enviada desde:</span> <b>${esc(o.enviada_desde)}</b></div>`:''}
@@ -719,6 +728,7 @@ function vOfi(){
         :'<span class="mut">Todavía no se respondió.</span>'}</div>
     </div>
     ${o.notas?`<div class="ofinot"><b>Notas:</b> <span style="white-space:pre-wrap">${esc(o.notas)}</span></div>`:''}</div>`;
+  setTimeout(ofiPrevLoad,0);
   return`<div class="bar2"><input data-flt="oq" placeholder="Buscar en oficios: cualquier palabra del tema, la respuesta, desde dónde se envió, el archivo o una fecha…" value="${esc(F.oq||'')}" style="flex:1 1 320px">${ed?'<button class="btn" data-act="ofinew">+ Nuevo oficio</button>':''}</div>
   <div class="mut" style="margin-bottom:8px">${S.ofi.length} oficio${S.ofi.length===1?'':'s'} en ${g.size} tema${g.size===1?'':'s'}${sinR?` · <b>${sinR} sin respuesta</b>`:''}${q.length?` · ${cad.length} tema${cad.length===1?'':'s'} con resultados`:''}</div>
   ${cad.length?cad.map(l=>{l=l.slice().sort((a,b)=>String(a.fecha_ingreso||'').localeCompare(String(b.fecha_ingreso||''))||String(a.created_at||'').localeCompare(String(b.created_at||'')));
