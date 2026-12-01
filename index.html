@@ -1644,7 +1644,7 @@ function donGrupo(l){
   return`<div class="card dficha dfd-${d.estado}">
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><span class="mut">${d.estado==='asignada'?'Para':'Entregado a'}</span><br><b>${destLink(d)}</b></div>${bd(l.length+' cosas',d.estado==='asignada'?'w':'o')}</div>
   ${n?(()=>{const h=necHerm(n),c=[[necDato(h,'domicilio'),necDato(h,'localidad')].filter(Boolean).join(', '),necDato(h,'telefono')].filter(Boolean).join(' · ');return c?`<div class="mut">${esc(c)}</div>`:''})():''}
-  <div class="dfits">${l.map(x=>`<div class="dfit2 clk" data-dact="dficha" data-id="${x.id}" title="Abrir la donación" style="cursor:pointer"><span><b>${esc(dItemQ(x))}</b>${donN(x)?`<br><span class="mut" style="font-size:12px">De ${esc(donN(x))}</span>`:''}</span><span class="mut">${x.estado==='asignada'?'Asignada':x.fecha_entrega?fd(x.fecha_entrega):''}</span></div>`).join('')}</div></div>`;
+  <div class="dfits">${l.map(x=>`<div class="dfit2 clk" data-dact="dficha" data-id="${x.id}" title="Abrir la donación" style="cursor:pointer"><span><b>${esc(dItemQ(x))}</b>${donN(x)?`<br><span class="mut" style="font-size:12px">De ${esc(donN(x))}</span>`:''}</span><span>${x.estado==='asignada'?estB(x.estado):`<span class="mut">${x.fecha_entrega?fd(x.fecha_entrega):''}</span>`}</span></div>`).join('')}</div></div>`;
 }
 const DFLD=['elemento','cantidad','detalle','estado_producto','donante_apellido','donante_nombre','donante_telefono','donante_domicilio','fecha','notas'];
 function fDonF(id){
