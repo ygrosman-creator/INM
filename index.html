@@ -303,7 +303,10 @@ a{color:var(--ac)}.dlink{color:var(--amag)}
 :root #dlg{--bg:#ECF1F2;--card:#FFFFFF;--tx:#111111;--mut:#5B6670;--bd:#D8E0E4;--bd2:#E6ECEE;--head:#F4F7F8;--stripe:#F2F6F7;--ac:#043C91;--onac:#FFFFFF;--acbg:#E2EAF6;--nb:#E9EEF1;--nt:#2B3440}
 :root[data-skin="oscuro"] #dlg{--bg:#0A1220;--card:#111D31;--tx:#EEF2F7;--mut:#9AA8BC;--bd:#22324D;--bd2:#1A2840;--head:#16243B;--stripe:#14223A;--ac:#5B9BF5;--onac:#06142B;--acbg:rgba(91,155,245,.14);--nb:#1A2840;--nt:#DCE4EF}
 /* Oficios: una tarjeta por tema, con los oficios de la cadena uno abajo del otro */
-.ofic{margin-bottom:12px;border-left:5px solid var(--ac)}.ofil{margin-top:10px}
+.ofic{margin-bottom:8px;border-left:5px solid var(--ac);padding:10px 14px}.ofil{margin-top:8px;border-top:1px solid var(--bd2)}
+.ofih{display:flex;align-items:center;gap:12px;cursor:pointer}.ofih:hover .ofit{text-decoration:underline}.ofit{font-size:16px}
+.ofiar{color:var(--ac);font-size:14px;width:14px;flex:none}.ofies{flex:none;text-align:right}
+@media(max-width:640px){.ofih{flex-wrap:wrap}.ofies{width:100%;text-align:left;padding-left:26px}}
 .ofi1{border-top:1px solid var(--bd2);padding:10px 0 10px 14px;position:relative}.ofi1:before{content:'';position:absolute;left:0;top:16px;width:7px;height:7px;border-radius:50%;background:var(--ac)}
 .ofi1.hit{background:var(--acbg);border-radius:4px}.ofinot{margin-top:6px;padding:6px 10px;border-left:3px solid var(--bd);font-size:14px}.ofires{margin-top:8px;padding:8px 10px;background:var(--stripe);border-radius:4px}
 /* Donaciones disponibles: línea y dibujo en el verde de AMIA */
@@ -687,6 +690,7 @@ function vImps(){
    Los del mismo tema forman una "cadena" (se agrupan por el tema, sin importar mayúsculas ni acentos).
    Tiene su propio buscador (no aparece en el buscador general). */
 const ofiK=s=>nrm(s).replace(/\s+/g,' ').trim();
+const OFI_OPEN=new Set();   // temas abiertos en la lista (las tarjetas arrancan cerradas)
 const OFI_ED=()=>ROL==='admin'||ROL==='editor';
 const ofiTxt=o=>nrm([o.tema,o.respuesta,o.enviada_desde,o.notas,o.por,fd(o.fecha_ingreso),fd(o.fecha_respuesta),...(o.adjuntos||[]).map(a=>a.name)].join(' '));
 function vOfi(){
@@ -694,16 +698,19 @@ function vOfi(){
   const g=new Map();S.ofi.forEach(o=>{const k=ofiK(o.tema);if(!g.has(k))g.set(k,[]);g.get(k).push(o)});
   const ult=l=>l.reduce((m,o)=>String(o.fecha_ingreso||'')>m?String(o.fecha_ingreso||''):m,'');
   const cad=[...g.values()].filter(l=>!q.length||l.some(ok)).sort((a,b)=>ult(b).localeCompare(ult(a))||String(a[0].tema).localeCompare(String(b[0].tema)));
-  const ed=OFI_ED(),sinR=S.ofi.filter(o=>!o.fecha_respuesta&&!String(o.respuesta||'').trim()).length;
+  const ed=OFI_ED(),resp=o=>!!(o.fecha_respuesta||String(o.respuesta||'').trim()),sinR=S.ofi.filter(o=>!resp(o)).length;
+  const est=o=>!resp(o)?bd('Sin respuesta','w'):o.recepcion_confirmada?bd('✓ Recepción confirmada','o'):bd('Respondido · falta confirmar recepción','y');
   const uno=(o,n,tot)=>`<div class="ofi1${q.length&&ok(o)?' hit':''}">
-    <div style="display:flex;justify-content:space-between;gap:8px;align-items:start;flex-wrap:wrap"><div><b>${tot>1?`Oficio ${n} de ${tot} · `:''}Ingresó el ${o.fecha_ingreso?fd(o.fecha_ingreso):'—'}</b>${o.fecha_respuesta||String(o.respuesta||'').trim()?'':' '+bd('Sin respuesta','w')}</div>${ed?`<button class="btn x" data-act="ofied" data-id="${o.id}">Editar</button>`:''}</div>
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:start;flex-wrap:wrap"><div><b>${tot>1?`Oficio ${n} de ${tot} · `:''}Ingresó el ${o.fecha_ingreso?fd(o.fecha_ingreso):'—'}</b> ${est(o)}</div>${ed?`<button class="btn x" data-act="ofied" data-id="${o.id}">Editar</button>`:''}</div>
     <div style="margin-top:4px">${(o.adjuntos||[]).length?(o.adjuntos||[]).map(a=>'📎 '+att(a)).join(' &nbsp; '):'<span class="mut">Sin archivo adjunto</span>'}</div>
-    ${o.fecha_respuesta||o.enviada_desde||o.respuesta?`<div class="ofires"><div class="mut" style="font-size:12px">Respuesta${o.fecha_respuesta?' del '+fd(o.fecha_respuesta):''}</div>${o.enviada_desde?`<div><b>Enviada desde:</b> ${esc(o.enviada_desde)}</div>`:''}${o.respuesta?`<div style="white-space:pre-wrap;margin-top:4px">${esc(o.respuesta)}</div>`:''}</div>`:''}${o.notas?`<div class="ofinot"><b>Notas:</b> <span style="white-space:pre-wrap">${esc(o.notas)}</span></div>`:''}</div>`;
+    ${resp(o)||o.enviada_desde?`<div class="ofires"><div class="mut" style="font-size:12px">Respuesta${o.fecha_respuesta?' del '+fd(o.fecha_respuesta):''}</div>${o.enviada_desde?`<div><b>Enviada desde:</b> ${esc(o.enviada_desde)}</div>`:''}${o.respuesta?`<div style="white-space:pre-wrap;margin-top:4px">${esc(o.respuesta)}</div>`:''}
+    <label class="chk" style="margin-top:6px"><input type="checkbox" data-ofirec="${o.id}" ${o.recepcion_confirmada?'checked':''} ${ed?'':'disabled'} style="width:auto"> Confirmación de recepción</label></div>`:''}${o.notas?`<div class="ofinot"><b>Notas:</b> <span style="white-space:pre-wrap">${esc(o.notas)}</span></div>`:''}</div>`;
   return`<div class="bar2"><input data-flt="oq" placeholder="Buscar en oficios: cualquier palabra del tema, la respuesta, desde dónde se envió, el archivo o una fecha…" value="${esc(F.oq||'')}" style="flex:1 1 320px">${ed?'<button class="btn" data-act="ofinew">+ Nuevo oficio</button>':''}</div>
   <div class="mut" style="margin-bottom:8px">${S.ofi.length} oficio${S.ofi.length===1?'':'s'} en ${g.size} tema${g.size===1?'':'s'}${sinR?` · <b>${sinR} sin respuesta</b>`:''}${q.length?` · ${cad.length} tema${cad.length===1?'':'s'} con resultados`:''}</div>
   ${cad.length?cad.map(l=>{l=l.slice().sort((a,b)=>String(a.fecha_ingreso||'').localeCompare(String(b.fecha_ingreso||''))||String(a.created_at||'').localeCompare(String(b.created_at||'')));
-    return`<div class="card ofic"><div style="display:flex;justify-content:space-between;gap:8px;align-items:start;flex-wrap:wrap"><div><div class="mut" style="font-size:11px;text-transform:uppercase;letter-spacing:.08em">Tema${l.length>1?` · cadena de ${l.length} oficios`:''}</div><h3 style="margin:2px 0 0;font-size:17px">${esc(l[l.length-1].tema)}</h3></div>${ed?`<button class="btn s" data-act="ofiadd" data-id="${l[0].id}">+ Agregar oficio a esta cadena</button>`:''}</div>
-    <div class="ofil">${l.map((o,i)=>uno(o,i+1,l.length)).join('')}</div></div>`}).join('')
+    const k=ofiK(l[0].tema),ab=OFI_OPEN.has(k)||(q.length&&l.some(ok)),u=l[l.length-1];
+    return`<div class="card ofic${ab?' ab':''}"><div class="ofih" data-act="ofitog" data-k="${esc(k)}" title="${ab?'Cerrar':'Abrir'}"><span class="ofiar">${ab?'▾':'▸'}</span><div style="min-width:0;flex:1"><b class="ofit">${esc(u.tema)}</b><div class="mut" style="font-size:13px">${l.length>1?`Cadena de ${l.length} oficios · `:''}último ingreso ${u.fecha_ingreso?fd(u.fecha_ingreso):'—'}${(u.adjuntos||[]).length?' · 📎':''}</div></div><span class="ofies">${est(u)}</span></div>
+    ${ab?`<div class="ofil">${l.map((o,i)=>uno(o,i+1,l.length)).join('')}${ed?`<div style="margin-top:8px"><button class="btn s" data-act="ofiadd" data-id="${l[0].id}">+ Agregar oficio a esta cadena</button></div>`:''}</div>`:''}</div>`}).join('')
   :`<div class="card empty">${S.ofi.length?'Ningún oficio coincide con la búsqueda.':'Todavía no hay oficios cargados.'}</div>`}`;
 }
 // Temas parecidos: comparten la mayoría de las palabras importantes, o el texto es casi igual (errores de tipeo)
@@ -719,20 +726,24 @@ function ofiSim(tema,sin){
   return out.sort((x,y)=>y.sc-x.sc).slice(0,3);
 }
 function fOfi(o,tema){
-  const temas=[...new Set(S.ofi.map(x=>x.tema).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));const v=o||{fecha_ingreso:today(),tema:tema||'',adjuntos:[]};
+  const temas=[...new Set(S.ofi.map(x=>x.tema).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));const v=o||{fecha_ingreso:'',tema:tema||'',adjuntos:[]};
   dOpen(`${dHead(o?'Editar oficio':tema?'Nuevo oficio en la cadena':'Nuevo oficio',o?o.tema:tema?tema:'Si el tema ya existe, el oficio se suma a esa cadena.')}
   <form id="dofi" data-id="${o?o.id:''}" style="margin-top:10px"><div class="r2">${L('Fecha de ingreso *',`<input name="fecha_ingreso" type="date" required value="${esc(v.fecha_ingreso||'')}">`)}${L('Tema *',`<input name="tema" required list="dofitemas" value="${esc(v.tema||'')}" ${tema&&!o?'':'autofocus'} placeholder="Elegí uno existente o escribí uno nuevo">`)}</div>
   <datalist id="dofitemas">${temas.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
   ${L('Adjuntar oficio',`${(v.adjuntos||[]).map((a,i)=>`<label class="chk" style="display:flex;gap:6px;align-items:center"><span>📎 ${att(a)}</span><span class="mut" style="margin-left:auto"><input type="checkbox" name="quitar" value="${i}" style="width:auto"> quitar</span></label>`).join('')}<input type="file" name="files" multiple>`)}
   <div class="r2" style="margin-top:6px">${L('Fecha de respuesta',`<input name="fecha_respuesta" type="date" value="${esc(v.fecha_respuesta||'')}">`)}${L('Enviada desde:',`<input name="enviada_desde" value="${esc(v.enviada_desde||'')}" placeholder="Mail, área, persona o medio por el que se respondió">`)}</div>
   ${L('Respuesta enviada',`<textarea name="respuesta" rows="6" ${tema&&!o?'autofocus':''}>${esc(v.respuesta||'')}</textarea>`)}
+  <label class="chk" style="margin:6px 0 4px"><input type="checkbox" name="recepcion_confirmada" ${v.recepcion_confirmada?'checked':''} style="width:auto"> <b>Confirmación de recepción</b> <span class="mut">(tildalo cuando confirmen que recibieron la respuesta)</span></label>
   ${L('Notas',`<textarea name="notas" rows="3" placeholder="Notas internas sobre este oficio">${esc(v.notas||'')}</textarea>`)}
   <div id="dofisim"></div>
   <div class="bar2" style="margin-top:14px;justify-content:flex-end">${o?`<button type="button" class="btn d" data-act="ofidel" data-id="${o.id}" style="margin-right:auto">Eliminar</button>`:''}<button type="button" class="btn s" data-dact="cerrar">Cancelar</button><button class="btn" type="submit">${o?'Guardar cambios':'Guardar oficio'}</button></div></form>`);
 }
+// Tilde de confirmación de recepción directo desde la tarjeta abierta
+document.addEventListener('change',async e=>{const c=e.target;if(!c.dataset||!c.dataset.ofirec)return;const id=c.dataset.ofirec,val=c.checked;
+  if(await w(async()=>{await DB.doc('oficios/'+id).update({recepcion_confirmada:val});return true}))toast(val?'Recepción confirmada ✓':'Se quitó la confirmación de recepción',2500);else c.checked=!val;render()});
 document.addEventListener('submit',async e=>{
   const f=e.target;if(f.id!=='dofi')return;e.preventDefault();if(f.dataset.busy)return;
-  const fdt=new FormData(f),v={},id=f.dataset.id;for(const k of ['fecha_ingreso','tema','fecha_respuesta','enviada_desde','respuesta','notas'])v[k]=String(fdt.get(k)||'').trim();
+  const fdt=new FormData(f),v={},id=f.dataset.id;for(const k of ['fecha_ingreso','tema','fecha_respuesta','enviada_desde','respuesta','notas'])v[k]=String(fdt.get(k)||'').trim();v.recepcion_confirmada=fdt.get('recepcion_confirmada')==='on';
   if(!v.tema)return toast('Falta el tema.');if(!v.fecha_ingreso)return toast('Falta la fecha de ingreso.');
   // Si el tema coincide con uno existente (sin importar mayúsculas ni acentos), se usa el mismo texto para que quede en la misma cadena
   const ex=S.ofi.find(x=>ofiK(x.tema)===ofiK(v.tema));if(ex)v.tema=ex.tema;
@@ -1176,6 +1187,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='infcom'){INF.tg=new Set(['COMODATO']);INF.tm='todas';INF.g=new Set(['comodato','personas']);INF.sub=false;INF.av='';INF.ai='';INF.q='com';view='inf';render();scrollTo(0,0)}
   else if(a==='infdl')dlInf();
   else if(a==='ofinew')fOfi(null);
+  else if(a==='ofitog'){const k=t.dataset.k;OFI_OPEN.has(k)?OFI_OPEN.delete(k):OFI_OPEN.add(k);render()}
   else if(a==='ofiuse'||a==='ofinuevo'){const f=$('#dofi');if(f){if(a==='ofiuse')f.tema.value=t.dataset.t;f.dataset.decidido='1';f.requestSubmit()}}
   else if(a==='ofiadd'){const o=by(S.ofi,t.dataset.id);fOfi(null,o&&o.tema)}
   else if(a==='ofied'){const o=by(S.ofi,t.dataset.id);if(o)fOfi(o)}
