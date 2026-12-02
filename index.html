@@ -963,7 +963,7 @@ function fCD(c,base){
   dOpen(`${dHead(c?'Editar carta documento':base?'Nueva carta en la cadena':'Nueva carta documento',c?c.destinatario:base?base.destinatario:'Si el destinatario ya tiene cartas, se suma a esa cadena.')}
   <form id="dcd" data-id="${c?c.id:''}" style="margin-top:10px">
   <div class="ofisec"><div class="ofisecT">1 · Carta documento</div>
-  <div class="cdtipo"><label><input type="radio" name="tipo" value="enviada" ${env?'checked':''}> <b>La enviamos</b></label><label><input type="radio" name="tipo" value="recibida" ${env?'':'checked'}> <b>Nos la enviaron</b></label></div>
+  <div class="cdtipo"><label><input type="radio" name="tipo" value="enviada" ${env?'checked':''}> <b>Enviado</b></label><label><input type="radio" name="tipo" value="recibida" ${env?'':'checked'}> <b>Recibido</b></label></div>
   <div class="r2">${L(`<span class="cdlbl-dest">${env?'Destinatario *':'Remitente (quién nos la mandó) *'}</span>`,`<input name="destinatario" required list="dcddest" value="${esc(v.destinatario||'')}" ${base&&!c?'':'autofocus'} placeholder="Elegí uno existente o escribí uno nuevo" autocomplete="off">`)}${L(`<span class="cdlbl-fecha">${env?'Fecha de envío':'Fecha de ingreso'}</span>`,`<input name="fecha" type="date" value="${esc(v.fecha||'')}">`)}</div>
   <datalist id="dcddest">${dests.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
   ${L('Carta documento adjunta',`${(v.adjuntos||[]).map((a,i)=>`<label class="chk" style="display:flex;gap:6px;align-items:center"><span>📎 ${att(a)}</span><span class="mut" style="margin-left:auto"><input type="checkbox" name="quitar" value="${i}" style="width:auto"> quitar</span></label>`).join('')}<input type="file" name="files" multiple>`)}</div>
