@@ -802,7 +802,7 @@ const ofiTxt=o=>nrm([o.tema,o.respuesta,o.enviada_desde,o.notas,o.por,fd(o.fecha
 function vOfi(){
   const q=nrm(F.oq||'').split(/\s+/).filter(Boolean),ok=o=>q.every(w=>ofiTxt(o).includes(w));
   const g=new Map();S.ofi.forEach(o=>{const k=ofiK(o.tema);if(!g.has(k))g.set(k,[]);g.get(k).push(o)});
-  const ult=l=>l.reduce((m,o)=>String(o.fecha_ingreso||'')>m?String(o.fecha_ingreso||''):m,'');
+  const fo=o=>String(o.fecha_ingreso||o.fecha_respuesta||''),ult=l=>l.reduce((m,o)=>fo(o)>m?fo(o):m,'');
   const cad=[...g.values()].filter(l=>!q.length||l.some(ok)).sort((a,b)=>ult(b).localeCompare(ult(a))||String(a[0].tema).localeCompare(String(b[0].tema)));
   const ed=OFI_ED(),resp=o=>!!(o.fecha_respuesta||String(o.respuesta||'').trim()),sinR=S.ofi.filter(o=>!resp(o)).length;
   const est=o=>!resp(o)?bd('Sin respuesta','w'):o.recepcion_confirmada?bd('✓ Recepción confirmada','o'):bd('Respondido · falta confirmar recepción','y');
@@ -855,7 +855,7 @@ function fOfi(o,tema){
   dOpen(`${dHead(o?'Editar oficio':tema?'Nuevo oficio en la cadena':'Nuevo oficio',o?o.tema:tema?tema:'Si el tema ya existe, el oficio se suma a esa cadena.')}
   <form id="dofi" data-id="${o?o.id:''}" style="margin-top:10px">
   <div class="ofisec"><div class="ofisecT">1 · Oficio recibido</div>
-  <div class="r2">${L('Fecha de ingreso *',`<input name="fecha_ingreso" type="date" required value="${esc(v.fecha_ingreso||'')}">`)}${L('Tema *',`<input name="tema" required list="dofitemas" value="${esc(v.tema||'')}" ${tema&&!o?'':'autofocus'} placeholder="Elegí uno existente o escribí uno nuevo">`)}</div>
+  <div class="r2">${L('Fecha de ingreso',`<input name="fecha_ingreso" type="date" value="${esc(v.fecha_ingreso||'')}">`)}${L('Tema *',`<input name="tema" required list="dofitemas" value="${esc(v.tema||'')}" ${tema&&!o?'':'autofocus'} placeholder="Elegí uno existente o escribí uno nuevo">`)}</div>
   <datalist id="dofitemas">${temas.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
   ${L('Oficio adjunto',`${(v.adjuntos||[]).map((a,i)=>`<label class="chk" style="display:flex;gap:6px;align-items:center"><span>📎 ${att(a)}</span><span class="mut" style="margin-left:auto"><input type="checkbox" name="quitar" value="${i}" style="width:auto"> quitar</span></label>`).join('')}<input type="file" name="files" multiple>`)}</div>
   <div class="ofisec"><div class="ofisecT">2 · Respuesta</div>
@@ -873,7 +873,7 @@ document.addEventListener('change',async e=>{const c=e.target;if(!c.dataset||!c.
 document.addEventListener('submit',async e=>{
   const f=e.target;if(f.id!=='dofi')return;e.preventDefault();if(f.dataset.busy)return;
   const fdt=new FormData(f),v={},id=f.dataset.id;for(const k of ['fecha_ingreso','tema','fecha_respuesta','enviada_desde','respuesta','notas'])v[k]=String(fdt.get(k)||'').trim();v.recepcion_confirmada=fdt.get('recepcion_confirmada')==='on';
-  if(!v.tema)return toast('Falta el tema.');if(!v.fecha_ingreso)return toast('Falta la fecha de ingreso.');
+  if(!v.tema)return toast('Falta el tema.');
   // Si el tema coincide con uno existente (sin importar mayúsculas ni acentos), se usa el mismo texto para que quede en la misma cadena
   const ex=S.ofi.find(x=>ofiK(x.tema)===ofiK(v.tema));if(ex)v.tema=ex.tema;
   // Si no es igual pero se PARECE a un tema existente, preguntar si se suma a esa cadena (una sola vez por guardado)
@@ -881,7 +881,7 @@ document.addEventListener('submit',async e=>{
   if(!ex&&!f.dataset.decidido&&(!prev||ofiK(prev.tema)!==ofiK(v.tema))){const sim=ofiSim(v.tema,prev&&prev.tema);
     if(sim.length){$('#dofisim').innerHTML=`<div class="card" style="margin-top:12px;border-left:5px solid var(--amag,#D60270)"><b>¿Este oficio es del mismo tema que ${sim.length>1?'alguno de estos':'este'}?</b><div class="mut" style="margin:2px 0 8px">“${esc(v.tema)}” se parece a ${sim.length>1?'temas que ya tienen':'un tema que ya tiene'} cadena.</div>${sim.map(s=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><button type="button" class="btn" data-act="ofiuse" data-t="${esc(s.tema)}">Sí, sumar a la cadena de “${esc(s.tema)}”</button><span class="mut">${s.n} oficio${s.n>1?'s':''} · último ${s.u?fd(s.u):'—'}</span></div>`).join('')}<button type="button" class="btn s" data-act="ofinuevo">No, es un tema nuevo</button></div>`;
       $('#dofisim').scrollIntoView({block:'nearest',behavior:'smooth'});return}}
-  v.fecha_respuesta=v.fecha_respuesta||null;
+  v.fecha_respuesta=v.fecha_respuesta||null;v.fecha_ingreso=v.fecha_ingreso||null;
   const o=id?by(S.ofi,id):null,quitar=new Set(fdt.getAll('quitar').map(Number));let adj=((o&&o.adjuntos)||[]).filter((a,i)=>!quitar.has(i));
   f.dataset.busy='1';const btn=f.querySelector('[type=submit]');btn.disabled=true;
   try{
