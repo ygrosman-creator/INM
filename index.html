@@ -955,7 +955,7 @@ function cdPregunta(c,ed){
   if(c.se_responde==='no')return`<div class="cdq cerr"><b>No se responde · cadena cerrada</b>${ed?` <button type="button" class="btn x" data-act="cdres" data-id="${c.id}" data-v="">Reabrir</button>`:''}</div>`;
   if(c.se_responde==='si')return`<div class="cdq si"><b>Se responde</b> <span class="mut">— cargá la respuesta con “+ Agregar carta a esta cadena”.</span>${ed?` <button type="button" class="btn x" data-act="cdres" data-id="${c.id}" data-v="">Cambiar</button>`:''}</div>`;
   if(!cdListo(c))return`<div class="cdq"><span class="mut">Cuando tenga el <b>estado de la entrega</b>, vas a poder indicar si se responde.</span></div>`;
-  return ed?`<div class="cdq preg"><b>¿Se responde?</b><div class="bar2" style="margin:8px 0 0"><button type="button" class="btn" data-act="cdres" data-id="${c.id}" data-v="si">Sí, se responde</button><button type="button" class="btn s" data-act="cdres" data-id="${c.id}" data-v="no">No, cerrar</button></div></div>`:`<div class="cdq preg"><b>¿Se responde?</b> <span class="mut">Pendiente de decidir.</span></div>`}
+  return ed?`<div class="cdq preg"><b>¿Se responde?</b><div class="bar2" style="margin:8px 0 0"><button type="button" class="btn" data-act="cdres" data-id="${c.id}" data-v="si">Sí, se responde</button><button type="button" class="btn s" data-act="cdres" data-id="${c.id}" data-v="no">No, cerrar</button><button type="button" class="btn s" data-act="cdadd" data-id="${c.id}" data-tipo="${c.tipo}" title="Queda en la misma cadena, sin cerrarla">${c.tipo==='enviada'?'Enviamos otra':'Nos enviaron otra'}</button></div><div class="mut" style="font-size:12px;margin-top:6px">${c.tipo==='enviada'?'Si mandamos otra sin tener respuesta, cargala con “Enviamos otra” y quedan juntas.':'Si nos mandaron otra antes de responder, cargala con “Nos enviaron otra” y quedan juntas.'}</div></div>`:`<div class="cdq preg"><b>¿Se responde?</b> <span class="mut">Pendiente de decidir.</span></div>`}
 // Formulario: enviada o recibida
 function fCD(c,base){
   const dests=[...new Set(S.cd.map(x=>x.destinatario).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),sols=[...new Set(S.cd.map(x=>x.solicitante).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
@@ -1437,7 +1437,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='infdl')dlInf();
   else if(a==='ofinew')fOfi(null);
   else if(a==='cdnew')fCD(null);
-  else if(a==='cdadd'){const c=by(S.cd,t.dataset.id);if(c)fCD(null,{destinatario:c.destinatario,tipo:c.tipo==='enviada'?'recibida':'enviada'})}
+  else if(a==='cdadd'){const c=by(S.cd,t.dataset.id);if(c)fCD(null,{destinatario:c.destinatario,tipo:t.dataset.tipo||c.tipo})}
   else if(a==='cded'){const c=by(S.cd,t.dataset.id);if(c)fCD(c)}
   else if(a==='cdtog'){const k=t.dataset.k;CD_OPEN.has(k)?CD_OPEN.delete(k):CD_OPEN.add(k);render()}
   else if(a==='cdsel'){clearTimeout(window._fc);F.cq=t.dataset.t;CD_LASTQ=F.cq;CD_PICK=true;CD_OPEN.add(t.dataset.k);render()}
