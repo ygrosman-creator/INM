@@ -360,12 +360,18 @@ header h1.logo .inm{font-family:var(--fh);font-size:13px;font-weight:800;color:#
 .ofibox{background:var(--stripe);border:1px solid var(--bd2);border-radius:6px;padding:10px 12px}
 .ofisecT{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ac);margin-bottom:6px}
 .ofitx{font-size:var(--ofifz,13px);line-height:1.45;white-space:pre-wrap;margin-top:8px;padding:8px 10px;background:var(--card);border:1px solid var(--bd2);border-radius:4px}
-.btn.s.ofisrch{position:relative;flex:1 1 320px;min-width:0}.ofisrch input{width:100%}
+/* Cartas documento */
+.cdgrid{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline}
+.cdq{margin-top:10px;padding:10px 12px;border-radius:6px;border:1px dashed var(--bd);background:var(--card)}
+.cdq.preg{border:2px solid var(--amag,#D60270)}.cdq.si{border-style:solid;border-color:var(--ok);background:var(--okbg)}.cdq.cerr{border-style:solid;background:var(--head)}
+.ofic.cdcerr{border-left-color:#9AA4AE;opacity:.85}
+.cdtipo{display:flex;gap:18px;flex-wrap:wrap;margin:2px 0 8px}.cdtipo label{display:flex;align-items:center;gap:6px;cursor:pointer}.cdtipo input{width:auto}
+.ofisrch{position:relative;flex:1 1 320px;min-width:0}.ofisrch input{width:100%}
 .ofisug{position:absolute;z-index:15;left:0;right:0;top:calc(100% + 2px);background:var(--card);border:1px solid var(--bd);border-radius:6px;box-shadow:0 10px 28px rgba(4,60,145,.16);max-height:340px;overflow:auto;padding:4px}
 .ofisrch:not(:focus-within) .ofisug,.ofisug:empty{display:none}
 .ofisi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:none;border:0;border-radius:4px;padding:7px 10px;cursor:pointer;font:inherit;color:var(--tx)}
 .ofisi:hover,.ofisi:focus{background:var(--acbg);outline:none}.ofisiT{font-weight:600;font-size:14px}.ofisi .mut{font-size:12px}.ofisi mark{background:#FFE08A;color:inherit;padding:0 1px;border-radius:2px}
-.ofiaddb{font-size:12px;padding:3px 10px;font-weight:600;min-height:0;line-height:1.5}
+.btn.s.ofiaddb{font-size:12px;padding:3px 10px;font-weight:600;min-height:0;line-height:1.5}
 .ofifz{display:inline-flex;gap:4px;text-transform:none;letter-spacing:0}.ofifz button{border:1px solid var(--bd);background:var(--card);color:var(--ac);border-radius:4px;padding:1px 7px;font-weight:700;font-size:12px;cursor:pointer}
 .ofiok{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:8px 10px;border:1px dashed var(--bd);border-radius:6px;cursor:pointer;background:var(--card)}
 .ofiok input{width:20px;height:20px;margin:1px 0 0;flex:none}.ofiok.si{border-style:solid;border-color:var(--ok);background:var(--okbg)}
@@ -385,8 +391,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',minimumFractionDigits:0,maximumFractionDigits:2}).format(n||0);
 const today=()=>new Date().toISOString().slice(0,10);
-const COL={prop:'propiedades',rep:'reparaciones',pre:'presupuestos',pag:'pagos',prov:'proveedores',opc:'opciones',per:'personas',vin:'vinculos',doc:'documentos',nov:'novedades_legales',sep:'sepelios',imp:'impuestos',ipe:'impuestos_periodos',con:'contratos',cpa:'alquiler_pagos',llv:'llaves',caj:'contratos_ajustes',ofi:'oficios'};
-const S={prop:[],rep:[],pre:[],pag:[],prov:[],opc:[],per:[],vin:[],doc:[],nov:[],sep:[],imp:[],ipe:[],con:[],cpa:[],llv:[],caj:[],ofi:[]};
+const COL={prop:'propiedades',rep:'reparaciones',pre:'presupuestos',pag:'pagos',prov:'proveedores',opc:'opciones',per:'personas',vin:'vinculos',doc:'documentos',nov:'novedades_legales',sep:'sepelios',imp:'impuestos',ipe:'impuestos_periodos',con:'contratos',cpa:'alquiler_pagos',llv:'llaves',caj:'contratos_ajustes',ofi:'oficios',cd:'cartas_documento'};
+const S={prop:[],rep:[],pre:[],pag:[],prov:[],opc:[],per:[],vin:[],doc:[],nov:[],sep:[],imp:[],ipe:[],con:[],cpa:[],llv:[],caj:[],ofi:[],cd:[]};
 const ESTADOS=['PENDIENTE DE REVISIÓN','SOLICITADO PRESUPUESTO','EN EJECUCIÓN','FINALIZADO'];
 const PRIO=['Baja','Normal','Alta','Urgente'],CATS=['Plomería','Electricidad','Albañilería','Pintura','Techos','Ascensores','Seguridad','Otros'];
 const PEST=['Recibido','En evaluación','Aprobado','Rechazado','Vencido'],MEDIOS=['Transferencia','Cheque','Efectivo','Otro'],EPROP=['ALQUILADO','EN ALQUILER','A LA VENTA','EN COMODATO','DE AMIA','VARIOS'];
@@ -842,12 +848,12 @@ function vOfi(){
 const OFI_STOP=new Set(['de','del','la','las','el','los','y','e','o','en','a','al','por','para','con','sin','s','n','nro','no','num','numero','oficio','oficios','re','ref','expte','exp','expediente','causa','autos','c','sa','srl']);
 const ofiPal=s=>ofiK(s).replace(/[^a-z0-9ñ ]+/g,' ').split(/\s+/).filter(w=>w&&!OFI_STOP.has(w)&&(w.length>2||/\d/.test(w)));
 const ofiLev=(a,b)=>{if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]};
-function ofiSim(tema,sin){
-  const a=ofiPal(tema),ka=ofiK(tema),g=new Map();S.ofi.forEach(o=>{const k=ofiK(o.tema);if(!g.has(k))g.set(k,[]);g.get(k).push(o)});
-  const out=[];g.forEach((l,k)=>{if(sin&&k===ofiK(sin))return;const b=ofiPal(l[0].tema);if(!a.length||!b.length)return;
+function ofiSim(tema,sin,arr,campo,fk){arr=arr||S.ofi;campo=campo||'tema';fk=fk||'fecha_ingreso';
+  const a=ofiPal(tema),ka=ofiK(tema),g=new Map();arr.forEach(o=>{const k=ofiK(o[campo]);if(!g.has(k))g.set(k,[]);g.get(k).push(o)});
+  const out=[];g.forEach((l,k)=>{if(sin&&k===ofiK(sin))return;const b=ofiPal(l[0][campo]);if(!a.length||!b.length)return;
     const igual=w=>x=>x===w||(w.length>4&&x.length>4&&ofiLev(w,x)<=1),comun=a.filter(w=>b.some(igual(w))).length;
     const pal=comun/Math.min(a.length,b.length),txt=1-ofiLev(ka,k)/Math.max(ka.length,k.length);
-    const sc=Math.max(pal,txt);if((pal>=.6&&comun>=1&&(comun>=2||Math.min(a.length,b.length)===1))||txt>=.8)out.push({tema:l[l.length-1].tema,n:l.length,u:l.reduce((m,o)=>String(o.fecha_ingreso||'')>m?String(o.fecha_ingreso||''):m,''),sc})});
+    const sc=Math.max(pal,txt);if((pal>=.6&&comun>=1&&(comun>=2||Math.min(a.length,b.length)===1))||txt>=.8)out.push({tema:l[l.length-1][campo],n:l.length,u:l.reduce((m,o)=>String(o[fk]||'')>m?String(o[fk]||''):m,''),sc})});
   return out.sort((x,y)=>y.sc-x.sc).slice(0,3);
 }
 function fOfi(o,tema){
@@ -892,6 +898,120 @@ document.addEventListener('submit',async e=>{
     if(ok){dClose();toast(id?'Oficio guardado ✓':ex?'Oficio agregado a la cadena “'+v.tema+'” ✓':'Oficio guardado ✓',3500);render()}
   }finally{delete f.dataset.busy;btn.disabled=false}
 });
+/* ---------- CARTAS DOCUMENTO ----------
+   Dos formas de ingresar una carta documento: la ENVIAMOS o la RECIBIMOS. Se encadenan por el mismo destinatario
+   (o remitente, si nos la mandaron), que es el título de la tarjeta. Cada una con su archivo, vista previa y notas.
+   Las enviadas tienen solicitante, número de seguimiento, fecha de notificación y estado de la entrega.
+   Al terminar los pasos se pregunta "¿Se responde?": NO cierra la cadena; SÍ agrega la respuesta a la cadena. */
+const CD_EST=['Entregada','Plazo vencido','Rechazada','Retorno remitente','Se mudó','Otros'];   // alfabético, "Otros" al final
+const CD_OPEN=new Set();let CD_PICK=false,CD_LASTQ='';
+const cdTxt=c=>nrm([c.destinatario,c.notas,c.solicitante,c.nro_seguimiento,c.estado_entrega,c.estado_otro,c.tipo==='enviada'?'enviada enviamos':'recibida recibimos',fd(c.fecha),fd(c.fecha_notificacion),c.por,...(c.adjuntos||[]).map(a=>a.name)].join(' '));
+const cdListo=c=>c.tipo==='recibida'||!!c.estado_entrega;   // las enviadas terminan sus pasos cuando tienen el estado de la entrega
+const cdEst=c=>c.estado_entrega==='Otros'?(c.estado_otro||'Otros'):c.estado_entrega;
+const cdTipoB=c=>c.tipo==='enviada'?bd('Enviada',''):bd('Recibida','o');
+function cdEstadoCad(l){const u=l[l.length-1];
+  if(u.se_responde==='no')return bd('Cerrada · no se responde','');
+  if(u.se_responde==='si')return bd('Se responde · falta cargar la respuesta','y');
+  if(!cdListo(u))return bd('Falta el estado de la entrega','w');
+  return bd('¿Se responde?','u')}
+function vCD(){
+  const q=nrm(F.cq||'').split(/\s+/).filter(Boolean),ok=c=>q.every(w=>cdTxt(c).includes(w)),ed=OFI_ED();
+  const g=new Map();S.cd.forEach(c=>{const k=ofiK(c.destinatario);if(!g.has(k))g.set(k,[]);g.get(k).push(c)});
+  const ord=l=>l.slice().sort((a,b)=>String(a.fecha||'').localeCompare(String(b.fecha||''))||String(a.created_at||'').localeCompare(String(b.created_at||'')));
+  const ult=l=>l.reduce((m,c)=>String(c.fecha||'')>m?String(c.fecha||''):m,'');
+  const cad=[...g.values()].filter(l=>!q.length||l.some(ok)).map(ord).sort((a,b)=>{const ca=a[a.length-1].se_responde==='no',cb=b[b.length-1].se_responde==='no';return ca-cb||ult(b).localeCompare(ult(a))||String(a[0].destinatario).localeCompare(String(b[0].destinatario))});
+  const abiertas=[...g.values()].filter(l=>ord(l)[l.length-1].se_responde!=='no').length;
+  const adj=c=>(c.adjuntos||[]).length?(c.adjuntos||[]).map(a=>'📎 '+att(a)).join(' &nbsp; '):'<span class="mut">Sin archivo adjunto</span>';
+  const uno=(c,n,tot,esUlt)=>`<div class="ofi1${q.length&&ok(c)?' hit':''}">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:start;flex-wrap:wrap"><div><b>${tot>1?`Carta ${n} de ${tot} · `:''}${c.tipo==='enviada'?'Enviada el':'Ingresó el'} ${c.fecha?fd(c.fecha):'—'}</b> ${cdTipoB(c)} ${c.tipo==='enviada'&&c.estado_entrega?bd(cdEst(c),c.estado_entrega==='Entregada'?'o':'w'):''}</div>${ed?`<button class="btn x" data-act="cded" data-id="${c.id}">Editar</button>`:''}</div>
+    <div class="ofi2">
+      <div class="ofibox"><div class="ofisecT">Carta documento</div>
+        <div class="ofimeta"><div><span class="mut">${c.tipo==='enviada'?'Enviada el':'Ingresó el'}</span> <b>${c.fecha?fd(c.fecha):'—'}</b></div>
+        <div class="ofiadjrow"><span>${adj(c)}</span>${(c.adjuntos||[]).some(ofiPrevOk)?PVBAR('pvtop'):''}</div></div>
+        ${(()=>{const a=(c.adjuntos||[]).find(ofiPrevOk);return a?`<div class="ofiprev" data-prev="${esc(a.url)}" data-tipo="${ofiPrevOk(a)}"><span class="mut">Cargando vista previa…</span></div>${PVBAR('pvbot')}`:''})()}</div>
+      <div class="ofibox"><div class="ofisecT">${c.tipo==='enviada'?'Datos del envío':'Recibida'}</div>
+        ${c.tipo==='enviada'?`<div class="cdgrid"><span class="mut">Solicitante</span><b>${esc(c.solicitante||'—')}</b><span class="mut">Nº de seguimiento</span><b>${esc(c.nro_seguimiento||'—')}</b><span class="mut">Fecha de notificación</span><b>${c.fecha_notificacion?fd(c.fecha_notificacion):'—'}</b><span class="mut">Estado</span><b>${c.estado_entrega?esc(cdEst(c)):'—'}</b></div>`
+          :`<div class="mut">Nos la mandó <b style="color:var(--tx)">${esc(c.destinatario)}</b>${c.fecha?' · ingresó el '+fd(c.fecha):''}.</div>`}
+        ${c.notas?`<div class="ofinot"><b>Notas:</b> <span style="white-space:pre-wrap">${esc(c.notas)}</span></div>`:''}
+        ${esUlt?cdPregunta(c,ed):''}</div>
+    </div></div>`;
+  setTimeout(ofiPrevLoad,0);
+  if((F.cq||'')!==CD_LASTQ){CD_PICK=false;CD_LASTQ=F.cq||''}
+  const marca=s=>{let h=esc(s);q.forEach(w=>{if(w.length<2)return;const i=nrm(s).indexOf(w);if(i>=0)h=esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+w.length))+'</mark>'+esc(s.slice(i+w.length))});return h};
+  const sug=q.length&&!CD_PICK?cad.slice(0,8).map(l=>{const t=l[l.length-1].destinatario;return`<button type="button" class="ofisi" data-act="cdsel" data-k="${esc(ofiK(t))}" data-t="${esc(t)}"><span class="ofisiT">${marca(t)}</span><span class="mut">${l.length>1?l.length+' cartas · ':''}última ${ult(l)?fd(ult(l)):'—'}</span></button>`}).join('')||'<div class="ofisi mut">No hay cartas documento con esas palabras.</div>':'';
+  return`<div class="bar2"><div class="ofisrch"><input data-flt="cq" placeholder="Buscar en cartas documento: empezá a escribir y elegí de la lista…" value="${esc(F.cq||'')}" autocomplete="off"><div class="ofisug" id="cdsug">${sug}</div></div>${F.cq?'<button class="btn s" data-act="cdq0" title="Borrar la búsqueda">✕</button>':''}${ed?'<button class="btn" data-act="cdnew">+ Nueva carta documento</button>':''}</div>
+  <div id="cdbody"><div class="mut" style="margin-bottom:8px">${S.cd.length} carta${S.cd.length===1?'':'s'} documento en ${g.size} cadena${g.size===1?'':'s'}${abiertas?` · <b>${abiertas} abierta${abiertas===1?'':'s'}</b>`:''}${q.length?` · ${cad.length} con resultados`:''}</div>
+  ${cad.length?cad.map(l=>{const k=ofiK(l[0].destinatario),ab=CD_OPEN.has(k),u=l[l.length-1],cerr=u.se_responde==='no';
+    return`<div class="card ofic${ab?' ab':''}${cerr?' cdcerr':''}"><div class="ofih" data-act="cdtog" data-k="${esc(k)}" title="${ab?'Clic para achicar':'Clic para ver todo'}"><div style="min-width:0;flex:1">
+      <div class="mut" style="font-size:11px;text-transform:uppercase;letter-spacing:.08em">${u.tipo==='recibida'&&l.every(c=>c.tipo==='recibida')?'Remitente':'Destinatario'}${l.length>1?` · cadena de ${l.length} cartas`:''}</div><b class="ofit">${esc(u.destinatario)}</b>
+      ${ed&&!cerr?`<div style="margin:8px 0 2px"><button class="btn s ofiaddb" data-act="cdadd" data-id="${u.id}">+ Agregar carta a esta cadena</button></div>`:''}
+      ${ab?'':`<div class="ofi1" style="border-bottom:0;padding-bottom:0"><b>${u.tipo==='enviada'?'Enviada el':'Ingresó el'} ${u.fecha?fd(u.fecha):'—'}</b> ${cdTipoB(u)} ${cdEstadoCad(l)}<div style="margin-top:4px">${adj(u)}</div></div>`}
+      </div><span class="ofiar" aria-hidden="true">${ab?'▴':'▾'}</span></div>
+    ${ab?`<div class="ofil">${l.map((c,i)=>uno(c,i+1,l.length,i===l.length-1)).reverse().join('')}</div>`:''}</div>`}).join('')
+  :`<div class="card empty">${S.cd.length?'Ninguna carta documento coincide con la búsqueda.':'Todavía no hay cartas documento cargadas.'}</div>`}</div>`;
+}
+// "¿Se responde?" en la última carta de la cadena, cuando ya cumplió sus pasos
+function cdPregunta(c,ed){
+  if(c.se_responde==='no')return`<div class="cdq cerr"><b>No se responde · cadena cerrada</b>${ed?` <button type="button" class="btn x" data-act="cdres" data-id="${c.id}" data-v="">Reabrir</button>`:''}</div>`;
+  if(c.se_responde==='si')return`<div class="cdq si"><b>Se responde</b> <span class="mut">— cargá la respuesta con “+ Agregar carta a esta cadena”.</span>${ed?` <button type="button" class="btn x" data-act="cdres" data-id="${c.id}" data-v="">Cambiar</button>`:''}</div>`;
+  if(!cdListo(c))return`<div class="cdq"><span class="mut">Cuando tenga el <b>estado de la entrega</b>, vas a poder indicar si se responde.</span></div>`;
+  return ed?`<div class="cdq preg"><b>¿Se responde?</b><div class="bar2" style="margin:8px 0 0"><button type="button" class="btn" data-act="cdres" data-id="${c.id}" data-v="si">Sí, se responde</button><button type="button" class="btn s" data-act="cdres" data-id="${c.id}" data-v="no">No, cerrar</button></div></div>`:`<div class="cdq preg"><b>¿Se responde?</b> <span class="mut">Pendiente de decidir.</span></div>`}
+// Formulario: enviada o recibida
+function fCD(c,base){
+  const dests=[...new Set(S.cd.map(x=>x.destinatario).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),sols=[...new Set(S.cd.map(x=>x.solicitante).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  const v=c||{tipo:(base&&base.tipo)||'enviada',destinatario:(base&&base.destinatario)||'',fecha:'',adjuntos:[]},env=v.tipo!=='recibida';
+  dOpen(`${dHead(c?'Editar carta documento':base?'Nueva carta en la cadena':'Nueva carta documento',c?c.destinatario:base?base.destinatario:'Si el destinatario ya tiene cartas, se suma a esa cadena.')}
+  <form id="dcd" data-id="${c?c.id:''}" style="margin-top:10px">
+  <div class="ofisec"><div class="ofisecT">1 · Carta documento</div>
+  <div class="cdtipo"><label><input type="radio" name="tipo" value="enviada" ${env?'checked':''}> <b>La enviamos</b></label><label><input type="radio" name="tipo" value="recibida" ${env?'':'checked'}> <b>Nos la enviaron</b></label></div>
+  <div class="r2">${L(`<span class="cdlbl-dest">${env?'Destinatario *':'Remitente (quién nos la mandó) *'}</span>`,`<input name="destinatario" required list="dcddest" value="${esc(v.destinatario||'')}" ${base&&!c?'':'autofocus'} placeholder="Elegí uno existente o escribí uno nuevo" autocomplete="off">`)}${L(`<span class="cdlbl-fecha">${env?'Fecha de envío':'Fecha de ingreso'}</span>`,`<input name="fecha" type="date" value="${esc(v.fecha||'')}">`)}</div>
+  <datalist id="dcddest">${dests.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
+  ${L('Carta documento adjunta',`${(v.adjuntos||[]).map((a,i)=>`<label class="chk" style="display:flex;gap:6px;align-items:center"><span>📎 ${att(a)}</span><span class="mut" style="margin-left:auto"><input type="checkbox" name="quitar" value="${i}" style="width:auto"> quitar</span></label>`).join('')}<input type="file" name="files" multiple>`)}</div>
+  <div class="ofisec cdenv" style="${env?'':'display:none'}"><div class="ofisecT">2 · Datos del envío</div>
+  <div class="r2">${L('Solicitante',`<input name="solicitante" list="dcdsol" value="${esc(v.solicitante||'')}" autocomplete="off" placeholder="Quién pidió enviarla">`)}${L('Número de seguimiento',`<input name="nro_seguimiento" value="${esc(v.nro_seguimiento||'')}" autocomplete="off">`)}
+  ${L('Fecha de notificación',`<input name="fecha_notificacion" type="date" value="${esc(v.fecha_notificacion||'')}">`)}${L('Estado',`<select name="estado_entrega">${opts(CD_EST,v.estado_entrega||'','— Sin definir —')}</select>`)}</div>
+  <datalist id="dcdsol">${sols.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
+  <div class="cdotro" style="${v.estado_entrega==='Otros'?'':'display:none'}">${L('¿Cuál?',`<input name="estado_otro" value="${esc(v.estado_otro||'')}" placeholder="Escribí el estado">`)}</div></div>
+  <div class="ofisec"><div class="ofisecT"><span class="cdnum">${env?'3':'2'}</span> · Notas</div>
+  <textarea name="notas" rows="3" placeholder="Notas internas sobre esta carta documento" style="width:100%">${esc(v.notas||'')}</textarea></div>
+  <div id="dcdsim"></div>
+  <div class="bar2" style="margin-top:14px;justify-content:flex-end">${c?`<button type="button" class="btn d" data-act="cddel" data-id="${c.id}" style="margin-right:auto">Eliminar</button>`:''}<button type="button" class="btn s" data-dact="cerrar">Cancelar</button><button class="btn" type="submit">${c?'Guardar cambios':'Guardar carta documento'}</button></div></form>`);
+}
+// En el formulario: al elegir enviada/recibida cambian los títulos y aparece o no el bloque de envío; "Otros" abre el campo para escribir
+document.addEventListener('change',e=>{const f=e.target.form;if(!f||f.id!=='dcd')return;
+  if(e.target.name==='tipo'){const env=f.querySelector('[name=tipo]:checked').value==='enviada';f.querySelector('.cdenv').style.display=env?'':'none';
+    f.querySelector('.cdlbl-dest').textContent=env?'Destinatario *':'Remitente (quién nos la mandó) *';f.querySelector('.cdlbl-fecha').textContent=env?'Fecha de envío':'Fecha de ingreso';f.querySelector('.cdnum').textContent=env?'3':'2'}
+  if(e.target.name==='estado_entrega'){const o=e.target.value==='Otros';f.querySelector('.cdotro').style.display=o?'':'none';if(o)f.querySelector('[name=estado_otro]').focus()}});
+document.addEventListener('submit',async e=>{
+  const f=e.target;if(f.id!=='dcd')return;e.preventDefault();if(f.dataset.busy)return;
+  const fdt=new FormData(f),v={},id=f.dataset.id;
+  for(const k of ['tipo','destinatario','fecha','notas','solicitante','nro_seguimiento','fecha_notificacion','estado_entrega','estado_otro'])v[k]=String(fdt.get(k)||'').trim();
+  if(!v.destinatario)return toast(v.tipo==='enviada'?'Falta el destinatario.':'Falta quién nos la mandó.');
+  const ex=S.cd.find(x=>ofiK(x.destinatario)===ofiK(v.destinatario));if(ex)v.destinatario=ex.destinatario;
+  const prev=id?by(S.cd,id):null;
+  if(!ex&&!f.dataset.decidido&&(!prev||ofiK(prev.destinatario)!==ofiK(v.destinatario))){const sim=ofiSim(v.destinatario,prev&&prev.destinatario,S.cd,'destinatario','fecha');
+    if(sim.length){$('#dcdsim').innerHTML=`<div class="card" style="margin-top:12px;border-left:5px solid var(--amag,#D60270)"><b>¿Es ${sim.length>1?'alguno de estos':'el mismo que este'}?</b><div class="mut" style="margin:2px 0 8px">“${esc(v.destinatario)}” se parece a ${sim.length>1?'nombres que ya tienen':'un nombre que ya tiene'} cartas documento.</div>${sim.map(s=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><button type="button" class="btn" data-act="cduse" data-t="${esc(s.tema)}">Sí, sumar a la cadena de “${esc(s.tema)}”</button><span class="mut">${s.n} carta${s.n>1?'s':''} · última ${s.u?fd(s.u):'—'}</span></div>`).join('')}<button type="button" class="btn s" data-act="cdnuevo">No, es otro</button></div>`;
+      $('#dcdsim').scrollIntoView({block:'nearest',behavior:'smooth'});return}}
+  if(v.tipo!=='enviada'){v.solicitante=null;v.nro_seguimiento=null;v.fecha_notificacion=null;v.estado_entrega=null;v.estado_otro=null}
+  else{v.fecha_notificacion=v.fecha_notificacion||null;v.estado_entrega=v.estado_entrega||null;if(v.estado_entrega!=='Otros')v.estado_otro=null;for(const k of ['solicitante','nro_seguimiento','estado_otro'])v[k]=v[k]||null}
+  v.fecha=v.fecha||null;v.notas=v.notas||null;
+  const quitar=new Set(fdt.getAll('quitar').map(Number));let adj=((prev&&prev.adjuntos)||[]).filter((a,i)=>!quitar.has(i));
+  f.dataset.busy='1';const btn=f.querySelector('[type=submit]');btn.disabled=true;
+  try{
+    const files=[...(f.querySelector('[name=files]').files||[])];if(files.length)toast('Subiendo archivo…');
+    for(const fl of files){const x=await w(()=>ASSETS.upload(fl));if(!x)return;adj.push({id:x.id,url:x.url,name:fl.name,fecha:today()})}
+    v.adjuntos=adj;
+    const ok=id?await w(async()=>{await DB.doc('cartas_documento/'+id).update(v);return true}):await w(async()=>{await DB.collection('cartas_documento').add({...v,por:me()||UEMAIL});return true});
+    if(ok){CD_OPEN.add(ofiK(v.destinatario));dClose();toast(id?'Carta documento guardada ✓':ex?'Carta agregada a la cadena “'+v.destinatario+'” ✓':'Carta documento guardada ✓',3500);render()}
+  }finally{delete f.dataset.busy;btn.disabled=false}
+});
+// Buscador de cartas documento: mientras se escribe se actualizan las sugerencias y las tarjetas (el cuadro de texto no se toca)
+document.addEventListener('input',e=>{const n=e.target;if(!n||n.dataset.flt!=='cq')return;clearTimeout(window._fc);window._fc=setTimeout(()=>{F.cq=n.value;
+  const tmp=document.createElement('div');tmp.innerHTML=vCD();for(const id of ['cdsug','cdbody']){const a=document.getElementById(id),b=tmp.querySelector('#'+id);if(a&&b)a.innerHTML=b.innerHTML}},180)});
+document.addEventListener('keydown',e=>{const n=e.target;if(!n||n.dataset.flt!=='cq')return;
+  if(e.key==='ArrowDown'){const f=document.querySelector('#cdsug .ofisi[data-act]');if(f){e.preventDefault();f.focus()}}else if(e.key==='Escape'){CD_PICK=true;const s=document.getElementById('cdsug');if(s)s.innerHTML=''}});
+document.addEventListener('keydown',e=>{const b=e.target;if(!b||!b.classList||!b.classList.contains('ofisi')||!b.closest('#cdsug'))return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const l=[...document.querySelectorAll('#cdsug .ofisi[data-act]')],i=l.indexOf(b)+(e.key==='ArrowDown'?1:-1);if(i<0)document.querySelector('[data-flt="cq"]').focus();else if(l[i])l[i].focus()}});
 // ¿El contrato estaba vigente en el mes m (AAAA-MM)? (empezó antes o durante ese mes y no había terminado)
 const cubreMes=(c,m)=>{const i=String(c.inicio||'').slice(0,7),f=String(c.fin||'').slice(0,7);return(!i||i<=m)&&(!f||f>=m)};
 function vAlqs(){
@@ -1186,9 +1306,9 @@ function vInf(){
   <div class="card" style="margin-top:12px"><div class="ihead"><b class="ttl" style="margin:0">Informe de inmuebles</b><span class="ipill">${INF.cnt||0} inmuebles</span><span class="ipill">${ncol} columnas</span><span style="flex:1"></span>${INF.prev.length?'<button class="btn s noprint" data-act="infdl">Excel</button><button class="btn s noprint" data-act="printcard" data-title="Informe de inmuebles">PDF / Imprimir</button>':''}</div>
   ${INF.prev.length?tbl(INF.prev):'<div class="empty">No hay inmuebles con esos filtros.</div>'}</div></div>`;
 }
-const TABS=[['ini','Inicio',vIni],['kan','Tablero',vKan],['reps','Reparaciones',vReps],['pagos','Control de pagos',vPagos],['res','Resumen económico',vRes],['provs','Proveedores',vProvs],['props','Inmuebles',vProps],['pers','Personas',vPers],['alqs','Alquileres',vAlqs],['imps','Impuestos',vImps],['inf','Informes',vInf],['graf','Gráficos',vGraf],['ofi','Oficios',vOfi]];
+const TABS=[['ini','Inicio',vIni],['kan','Tablero',vKan],['reps','Reparaciones',vReps],['pagos','Control de pagos',vPagos],['res','Resumen económico',vRes],['provs','Proveedores',vProvs],['props','Inmuebles',vProps],['pers','Personas',vPers],['alqs','Alquileres',vAlqs],['imps','Impuestos',vImps],['inf','Informes',vInf],['graf','Gráficos',vGraf],['ofi','Oficios',vOfi],['cd','Cartas documento',vCD]];
 // Frase grande de cada pantalla (debajo del rótulo con el nombre de la sección)
-const FRASES={ini:'Todo de un vistazo.',kan:'Qué se arregló, cuánto costó y qué falta pagar.',reps:'Cada arreglo, con su presupuesto y su pago.',pagos:'Lo aprobado, lo pagado y lo que falta.',res:'Cuánto se gastó en reparaciones y en qué.',provs:'Quién trabaja con nosotros y cuánto cobró.',props:'Todos los inmuebles, con su situación al día.',pers:'Inquilinos, donantes y contactos.',alqs:'Quién pagó, cuánto y cuándo ajusta.',imps:'Qué vence, qué se pagó y qué falta.',ofi:'Cada oficio, con su respuesta, agrupado por tema.',inf:'Informes listos para descargar.',graf:'La cartera en números.'};
+const FRASES={ini:'Todo de un vistazo.',kan:'Qué se arregló, cuánto costó y qué falta pagar.',reps:'Cada arreglo, con su presupuesto y su pago.',pagos:'Lo aprobado, lo pagado y lo que falta.',res:'Cuánto se gastó en reparaciones y en qué.',provs:'Quién trabaja con nosotros y cuánto cobró.',props:'Todos los inmuebles, con su situación al día.',pers:'Inquilinos, donantes y contactos.',alqs:'Quién pagó, cuánto y cuándo ajusta.',imps:'Qué vence, qué se pagó y qué falta.',ofi:'Cada oficio, con su respuesta, agrupado por tema.',cd:'Cartas documento enviadas y recibidas, por destinatario.',inf:'Informes listos para descargar.',graf:'La cartera en números.'};
 function render(){
   if(!DB){$('#app').innerHTML='<div class="card empty">Cargando…</div>';return}
   const a=document.activeElement;if(a&&a.dataset&&a.dataset.flt&&a.tagName==='INPUT'&&a.type==='text')return;
@@ -1316,6 +1436,18 @@ document.addEventListener('click',async ev=>{
   else if(a==='infcom'){INF.tg=new Set(['COMODATO']);INF.tm='todas';INF.g=new Set(['comodato','personas']);INF.sub=false;INF.av='';INF.ai='';INF.q='com';view='inf';render();scrollTo(0,0)}
   else if(a==='infdl')dlInf();
   else if(a==='ofinew')fOfi(null);
+  else if(a==='cdnew')fCD(null);
+  else if(a==='cdadd'){const c=by(S.cd,t.dataset.id);if(c)fCD(null,{destinatario:c.destinatario,tipo:c.tipo==='enviada'?'recibida':'enviada'})}
+  else if(a==='cded'){const c=by(S.cd,t.dataset.id);if(c)fCD(c)}
+  else if(a==='cdtog'){const k=t.dataset.k;CD_OPEN.has(k)?CD_OPEN.delete(k):CD_OPEN.add(k);render()}
+  else if(a==='cdsel'){clearTimeout(window._fc);F.cq=t.dataset.t;CD_LASTQ=F.cq;CD_PICK=true;CD_OPEN.add(t.dataset.k);render()}
+  else if(a==='cdq0'){clearTimeout(window._fc);F.cq='';CD_LASTQ='';CD_PICK=false;render();const n=document.querySelector('[data-flt="cq"]');if(n)n.focus()}
+  else if(a==='cduse'||a==='cdnuevo'){const f=$('#dcd');if(f){if(a==='cduse')f.destinatario.value=t.dataset.t;f.dataset.decidido='1';f.requestSubmit()}}
+  else if(a==='cdres'){const c=by(S.cd,t.dataset.id),val=t.dataset.v||null;if(c&&await w(async()=>{await DB.doc('cartas_documento/'+c.id).update({se_responde:val});return true})){
+    const k=ofiK(c.destinatario);if(val==='no'){CD_OPEN.delete(k);toast('Cadena cerrada: no se responde',3000)}render();
+    if(val==='si'){toast('Cargá ahora la respuesta',2500);fCD(null,{destinatario:c.destinatario,tipo:c.tipo==='enviada'?'recibida':'enviada'})}}}
+  else if(a==='cddel'){if(t.dataset.ok!=='1'){t.dataset.ok='1';t.textContent='¿Eliminar? No se puede deshacer';return}
+    if(await w(async()=>{await DB.doc('cartas_documento/'+t.dataset.id).delete();return true})){dClose();toast('Carta documento eliminada',3000);render()}}
   else if(a==='ofisel'){clearTimeout(window._f);F.oq=t.dataset.t;OFI_LASTQ=F.oq;OFI_PICK=true;OFI_OPEN.add(t.dataset.k);render();const c=[...document.querySelectorAll('.ofic')].find(x=>x.querySelector(`[data-k="${CSS.escape(t.dataset.k)}"]`));if(c)c.scrollIntoView({block:'start',behavior:'smooth'})}
   else if(a==='ofiq0'){clearTimeout(window._f);F.oq='';OFI_LASTQ='';OFI_PICK=false;render();const n=document.querySelector('[data-flt="oq"]');if(n)n.focus()}
   else if(a==='ofifz'){OFI_FZ=Math.min(22,Math.max(10,OFI_FZ+(+t.dataset.d)));try{localStorage.setItem('ofi-fz',OFI_FZ)}catch(x){}document.documentElement.style.setProperty('--ofifz',OFI_FZ+'px')}
@@ -1546,7 +1678,8 @@ const ICO={menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
   imps:'<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M8 7h8M8 11h8M8 15h5"/>',
   inf:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
   graf:'<path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
-  ofi:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'};
+  ofi:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  cd:'<path d="M4 4h16v16H4z"/><path d="M4 4l8 7 8-7"/><circle cx="16" cy="16" r="2.5"/>'};
 const ico=k=>`<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]||''}</svg>`;
 let NAVX=false;
 document.addEventListener('click',e=>{if(NAVX&&e.target.isConnected&&!e.target.closest('.mwrap')){NAVX=false;$('#root').classList.remove('navx')}});
