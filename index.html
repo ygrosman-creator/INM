@@ -652,9 +652,21 @@ function conCard(c){
   <div class="wrap"><table style="min-width:560px"><tr><th>Mes</th><th>Importe</th><th>Pagado</th><th>Fecha de pago</th><th>Nota</th><th></th></tr>${ps.map(y=>`<tr><td>${esc(my(y.periodo))}</td><td>${I('cpa',y.id,'importe',y.importe,'number')}</td><td><input type="checkbox" data-c="cpa" data-id="${y.id}" data-f="pagado" ${y.pagado?'checked':''}></td><td>${I('cpa',y.id,'fecha_pago',y.fecha_pago,'date')}</td><td>${I('cpa',y.id,'obs',y.obs)}</td><td>${DEL('cpa',y.id)}</td></tr>`).join('')}</table></div>
   <div class="bar2" style="margin-top:8px">${DEL('con',c.id,'Eliminar contrato')}</div></div>`;
 }
+// Historial de alquileres: todos los contratos (vigentes y vencidos), armado solo a partir de los contratos.
+// Se mantiene aunque se borre el vínculo persona–inmueble. modo 'inm' muestra el inquilino; modo 'per' muestra el inmueble.
+function histAlq(cs,modo){
+  if(!cs.length)return'';
+  const cobr=c=>S.cpa.filter(y=>y.contrato===c.id&&y.pagado===true).length,mon=c=>c.monto!=null?(c.moneda==='USD'?'USD ':'$ ')+fnum(c.monto):'—';
+  return`<div class="card wrap histalq"><table class="zebra" style="min-width:620px"><tr><th>${modo==='inm'?'Inquilino':'Inmueble'}</th><th>Desde</th><th>Hasta</th><th>Último alquiler</th><th>Meses cobrados</th><th>Estado</th></tr>
+  ${cs.map(c=>{const per=by(S.per,c.inquilino),p=by(S.prop,c.inmueble);
+    const quien=modo==='inm'?(per?`<a href="#" data-act="perd" data-id="${per.id}"><b>${esc(per.nombre||'(sin nombre)')}</b></a>`:'<span class="mut">Sin inquilino cargado</span>'):(p?`<a href="#" data-act="inm" data-id="${p.id}" data-t="alq"><b>${esc(pLabel(p))}</b></a>`:'—');
+    return`<tr><td>${quien}</td><td>${c.inicio?fd(c.inicio):'—'}</td><td>${c.fin?fd(c.fin):'—'}</td><td>${mon(c)}</td><td>${cobr(c)}</td><td>${vigente(c)?bd('Vigente','o'):bd('Vencido','u')}</td></tr>`}).join('')}</table></div>`;
+}
 function fAlq(p){
   const cs=S.con.filter(c=>c.inmueble===p.id).sort((a,b)=>(b.inicio||'').localeCompare(a.inicio||''));
-  return`<div class="bar2" style="margin-top:8px"><button class="btn" data-act="addcon">+ Alquiler (contrato nuevo)</button></div><div class="mut">Índices de actualización: IPC en <a href="https://www.indec.gob.ar" target="_blank" rel="noopener">INDEC</a> · ICL en <a href="https://www.bcra.gob.ar" target="_blank" rel="noopener">BCRA</a> (Principales variables).</div>`+(cs.length?cs.map(conCard).join(''):'<div class="empty">Este inmueble no tiene contratos cargados.</div>');
+  return`<div class="bar2" style="margin-top:8px"><button class="btn" data-act="addcon">+ Alquiler (contrato nuevo)</button></div><div class="mut">Para renovar o cambiar de inquilino, cargá un <b>contrato nuevo</b>: el anterior queda en el historial.</div>
+  ${cs.length?`<h2>Historial de alquileres <span class="mut" style="font-size:13px;text-transform:none;letter-spacing:0">· ${cs.length} contrato${cs.length===1?'':'s'}</span></h2>${histAlq(cs,'inm')}<h2>Contratos</h2>`:''}
+  <div class="mut">Índices de actualización: IPC en <a href="https://www.indec.gob.ar" target="_blank" rel="noopener">INDEC</a> · ICL en <a href="https://www.bcra.gob.ar" target="_blank" rel="noopener">BCRA</a> (Principales variables).</div>`+(cs.length?cs.map(conCard).join(''):'<div class="empty">Este inmueble no tiene contratos cargados.</div>');
 }
 const proxVto=i=>{const t=today();return S.ipe.filter(x=>x.impuesto===i.id&&x.vencimiento&&x.vencimiento>=t&&!x.pagado).map(x=>x.vencimiento).sort()[0]||null};
 function fImp(p){
@@ -687,6 +699,8 @@ function drawPer(){
   <div class="r2">${L('DNI',I('per',x.id,'dni',x.dni))}${L('CUIT',I('per',x.id,'cuit',x.cuit))}${L('Fecha de nacimiento',I('per',x.id,'nacimiento',x.nacimiento,'date'))}${L('Fecha de fallecimiento',I('per',x.id,'fallecimiento',x.fallecimiento,'date'))}</div><div class="r2">${MF('mail','Mail',x)}${MF('tel','Teléfono',x)}</div>${L('Otros datos de contacto',I('per',x.id,'otros',x.otros))}
   <h2>Inmuebles vinculados</h2>${vs.map(v=>{const p=by(S.prop,v.inmueble)||{};return`<div class="sub" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn s" data-act="inm" data-id="${p.id||''}">${esc(pLabel(p)||'—')}</button><div style="min-width:170px;flex:1">${SE('vin',v.id,'vinculo',v.vinculo,OPC('vinculo'),'')}</div>${DEL('vin',v.id,'Quitar')}</div>`}).join('')||'<div class="mut">Sin inmuebles vinculados.</div>'}
   <div class="bar2" style="margin-top:8px;align-items:center">${PS('id="pvprop"','')}<select id="pvtipo">${opts(OPC('vinculo'),'','Vínculo…')}</select><button class="btn s" data-act="vinper">Vincular</button></div>
+  ${(()=>{const cs=S.con.filter(c=>c.inquilino===x.id).sort((a,b)=>(b.inicio||'').localeCompare(a.inicio||''));
+    return`<h2>Historial de alquileres${cs.length?` <span class="mut" style="font-size:13px;text-transform:none;letter-spacing:0">· ${cs.length} contrato${cs.length===1?'':'s'} como inquilino</span>`:''}</h2>${cs.length?histAlq(cs,'per'):'<div class="mut">No tiene contratos de alquiler como inquilino.</div>'}`})()}
   <div class="bar2" style="margin-top:12px">${DEL('per',x.id,'Eliminar persona')}</div>`;
 }
 const CC_PER=[['Inquilinos','#043C91',/inquilin/],['Comodatarios','#D60270',/comodat/],['Donantes','#20B038',/donant/],['Testadores y herederos','#FC1F43',/testad|hered|benefic/],['Garantes','#3D8BD9',/garant/]],CC_PER_OTRO='#7A8899';
@@ -1015,6 +1029,7 @@ document.addEventListener('keydown',e=>{const b=e.target;if(!b||!b.classList||!b
 // ¿El contrato estaba vigente en el mes m (AAAA-MM)? (empezó antes o durante ese mes y no había terminado)
 const cubreMes=(c,m)=>{const i=String(c.inicio||'').slice(0,7),f=String(c.fin||'').slice(0,7);return(!i||i<=m)&&(!f||f>=m)};
 function vAlqs(){
+  if(F.av===undefined)F.av='vig';   // por defecto solo los contratos vigentes: los vencidos se ven eligiendo "Contratos vencidos" o "Todos"
   const h=today(),m=F.am2||h.slice(0,7),dir=c=>(by(S.prop,c.inmueble)||{}).direccion||'',nom=c=>(by(S.per,c.inquilino)||{}).nombre||'';
   let lim=null;if(['3','6','12'].includes(F.av)){const d=new Date();d.setMonth(d.getMonth()+(+F.av));lim=d.toISOString().slice(0,10)}
   const PC=new Map(S.cpa.map(y=>[y.contrato+'|'+String(y.periodo).slice(0,7),y]));
