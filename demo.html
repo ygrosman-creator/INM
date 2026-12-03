@@ -387,6 +387,7 @@ header h1.logo .inm{font-family:var(--fh);font-size:13px;font-weight:800;color:#
 .cpachips span{font-size:11px;padding:0 6px;border-radius:9px;white-space:nowrap}
 .cpachips .ok{background:#e3f4e7;color:#1b7a34}.cpachips .no{background:#fdeaea;color:#b3261e}
 .cpaplg[open] .cpachips{display:none}
+.histalq{padding:8px 10px}.histalq table{min-width:0;font-size:13px}.histalq th,.histalq td{padding:5px 6px}.histalq .badge{font-size:11px;padding:1px 6px}
 
 #demobar{background:#D60270;color:#fff;font:14px/1.4 "Open Sans",Arial,sans-serif;position:sticky;top:0;z-index:60;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 #demobar .in{max-width:1500px;margin:0 auto;padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
@@ -774,10 +775,11 @@ function conCard(c){
 function histAlq(cs,modo){
   if(!cs.length)return'';
   const cobr=c=>S.cpa.filter(y=>y.contrato===c.id&&y.pagado===true).length,mon=c=>c.monto!=null?(c.moneda==='USD'?'USD ':'$ ')+fnum(c.monto):'—';
-  return`<div class="card wrap histalq"><table class="zebra" style="min-width:620px"><tr><th>${modo==='inm'?'Inquilino':'Inmueble'}</th><th>Desde</th><th>Hasta</th><th>Último alquiler</th><th>Meses cobrados</th><th>Estado</th></tr>
+  // Compacta: sin ancho mínimo, período en una sola columna, para que entre sin deslizar
+  return`<div class="card histalq"><table class="zebra"><tr><th>${modo==='inm'?'Inquilino':'Inmueble'}</th><th>Período</th><th>Último alquiler</th><th title="Meses cobrados">Cobr.</th><th></th></tr>
   ${cs.map(c=>{const per=by(S.per,c.inquilino),p=by(S.prop,c.inmueble);
     const quien=modo==='inm'?(per?`<a href="#" data-act="perd" data-id="${per.id}"><b>${esc(per.nombre||'(sin nombre)')}</b></a>`:'<span class="mut">Sin inquilino cargado</span>'):(p?`<a href="#" data-act="inm" data-id="${p.id}" data-t="alq"><b>${esc(pLabel(p))}</b></a>`:'—');
-    return`<tr><td>${quien}</td><td>${c.inicio?fd(c.inicio):'—'}</td><td>${c.fin?fd(c.fin):'—'}</td><td>${mon(c)}</td><td>${cobr(c)}</td><td>${vigente(c)?bd('Vigente','o'):bd('Vencido','u')}</td></tr>`}).join('')}</table></div>`;
+    return`<tr><td>${quien}</td><td style="white-space:nowrap">${c.inicio?fd(c.inicio):'—'} – ${c.fin?fd(c.fin):'—'}</td><td style="white-space:nowrap">${mon(c)}</td><td>${cobr(c)}</td><td>${vigente(c)?bd('Vigente','o'):bd('Vencido','u')}</td></tr>`}).join('')}</table></div>`;
 }
 function fAlq(p){
   const cs=S.con.filter(c=>c.inmueble===p.id).sort((a,b)=>(b.inicio||'').localeCompare(a.inicio||''));
