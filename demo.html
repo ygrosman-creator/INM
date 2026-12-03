@@ -381,6 +381,12 @@ header h1.logo .inm{font-family:var(--fh);font-size:13px;font-weight:800;color:#
 /* Donaciones disponibles: línea y dibujo en el verde de AMIA */
 .dficha.dfd-disponible{border-left-color:var(--agreen,#20B038)}.delic svg{color:var(--agreen,#20B038)}
 #ddlg{border-radius:var(--rad)}
+.cpaplg{margin-top:12px;border:1px solid #dde3ea;border-radius:8px;padding:6px 10px}
+.cpaplg>summary{cursor:pointer;font-size:13px;line-height:1.7}
+.cpachips{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+.cpachips span{font-size:11px;padding:0 6px;border-radius:9px;white-space:nowrap}
+.cpachips .ok{background:#e3f4e7;color:#1b7a34}.cpachips .no{background:#fdeaea;color:#b3261e}
+.cpaplg[open] .cpachips{display:none}
 
 #demobar{background:#D60270;color:#fff;font:14px/1.4 "Open Sans",Arial,sans-serif;position:sticky;top:0;z-index:60;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 #demobar .in{max-width:1500px;margin:0 auto;padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
@@ -754,13 +760,29 @@ function conCard(c){
   <div class="mut" style="margin-top:4px">${c.inicio||c.fin?`Contrato: ${my(c.inicio)} a ${my(c.fin)}`:''}</div>${L('Descripción',I('con',c.id,'descripcion',c.descripcion))}
   <div class="mut" style="margin-top:6px">Servicios a cargo del inquilino:</div>${['LUZ','GAS','AGUA','ABL','ARBA','EXPENSAS','OTRO'].map(k=>`<label class="chk"><input type="checkbox" data-sv="${c.id}:${k}" ${sv[k]?'checked':''}> ${k}</label>`).join('')}
   ${sv.OTRO?`<div style="max-width:420px">${L('¿Cuál? (nombre del impuesto o servicio)',`<input data-svn="${c.id}" value="${esc(sv.OTRO_NOMBRE||'')}">`)}</div>`:''}
-  <h2>Pagos mes a mes</h2><button class="btn s" data-act="addcpa" data-id="${c.id}">+ Mes</button>
-  <div class="wrap"><table style="min-width:560px"><tr><th>Mes</th><th>Importe</th><th>Pagado</th><th>Fecha de pago</th><th>Nota</th><th></th></tr>${ps.map(y=>`<tr><td>${esc(my(y.periodo))}</td><td>${I('cpa',y.id,'importe',y.importe,'number')}</td><td><input type="checkbox" data-c="cpa" data-id="${y.id}" data-f="pagado" ${y.pagado?'checked':''}></td><td>${I('cpa',y.id,'fecha_pago',y.fecha_pago,'date')}</td><td>${I('cpa',y.id,'obs',y.obs)}</td><td>${DEL('cpa',y.id)}</td></tr>`).join('')}</table></div>
+  ${(()=>{const tabla=`<button class="btn s" data-act="addcpa" data-id="${c.id}">+ Mes</button>
+  <div class="wrap"><table style="min-width:560px"><tr><th>Mes</th><th>Importe</th><th>Pagado</th><th>Fecha de pago</th><th>Nota</th><th></th></tr>${ps.map(y=>`<tr><td>${esc(my(y.periodo))}</td><td>${I('cpa',y.id,'importe',y.importe,'number')}</td><td><input type="checkbox" data-c="cpa" data-id="${y.id}" data-f="pagado" ${y.pagado?'checked':''}></td><td>${I('cpa',y.id,'fecha_pago',y.fecha_pago,'date')}</td><td>${I('cpa',y.id,'obs',y.obs)}</td><td>${DEL('cpa',y.id)}</td></tr>`).join('')}</table></div>`;
+    if(vigente(c))return`<h2>Pagos mes a mes</h2>${tabla}`;
+    // Contrato vencido: los pagos van plegados, con un resumen compacto de los meses (✓ cobrado · ✕ no cobrado)
+    const ok=ps.filter(y=>y.pagado).length;
+    return`<details class="cpaplg" data-cpa="${c.id}" ${CPA_OPEN.has(c.id)?'open':''}><summary><b>Pagos mes a mes</b> <span class="mut">· ${ok} de ${ps.length} cobrado${ps.length===1?'':'s'}</span>
+    <span class="cpachips">${ps.map(y=>`<span class="${y.pagado?'ok':'no'}" title="${esc(my(y.periodo))}${y.pagado?' · cobrado':' · sin cobrar'}">${esc(MESES[+String(y.periodo).slice(5,7)-1].slice(0,3)+' '+String(y.periodo).slice(2,4))}</span>`).join('')}</span></summary>${tabla}</details>`})()}
   <div class="bar2" style="margin-top:8px">${DEL('con',c.id,'Eliminar contrato')}</div></div>`;
+}
+// Historial de alquileres: todos los contratos (vigentes y vencidos), armado solo a partir de los contratos.
+// Se mantiene aunque se borre el vínculo persona–inmueble. modo 'inm' muestra el inquilino; modo 'per' muestra el inmueble.
+function histAlq(cs,modo){
+  if(!cs.length)return'';
+  const cobr=c=>S.cpa.filter(y=>y.contrato===c.id&&y.pagado===true).length,mon=c=>c.monto!=null?(c.moneda==='USD'?'USD ':'$ ')+fnum(c.monto):'—';
+  return`<div class="card wrap histalq"><table class="zebra" style="min-width:620px"><tr><th>${modo==='inm'?'Inquilino':'Inmueble'}</th><th>Desde</th><th>Hasta</th><th>Último alquiler</th><th>Meses cobrados</th><th>Estado</th></tr>
+  ${cs.map(c=>{const per=by(S.per,c.inquilino),p=by(S.prop,c.inmueble);
+    const quien=modo==='inm'?(per?`<a href="#" data-act="perd" data-id="${per.id}"><b>${esc(per.nombre||'(sin nombre)')}</b></a>`:'<span class="mut">Sin inquilino cargado</span>'):(p?`<a href="#" data-act="inm" data-id="${p.id}" data-t="alq"><b>${esc(pLabel(p))}</b></a>`:'—');
+    return`<tr><td>${quien}</td><td>${c.inicio?fd(c.inicio):'—'}</td><td>${c.fin?fd(c.fin):'—'}</td><td>${mon(c)}</td><td>${cobr(c)}</td><td>${vigente(c)?bd('Vigente','o'):bd('Vencido','u')}</td></tr>`}).join('')}</table></div>`;
 }
 function fAlq(p){
   const cs=S.con.filter(c=>c.inmueble===p.id).sort((a,b)=>(b.inicio||'').localeCompare(a.inicio||''));
-  return`<div class="bar2" style="margin-top:8px"><button class="btn" data-act="addcon">+ Alquiler (contrato nuevo)</button></div><div class="mut">Índices de actualización: IPC en <a href="https://www.indec.gob.ar" target="_blank" rel="noopener">INDEC</a> · ICL en <a href="https://www.bcra.gob.ar" target="_blank" rel="noopener">BCRA</a> (Principales variables).</div>`+(cs.length?cs.map(conCard).join(''):'<div class="empty">Este inmueble no tiene contratos cargados.</div>');
+  return`<div class="bar2" style="margin-top:8px"><button class="btn" data-act="addcon">+ Alquiler (contrato nuevo)</button></div><div class="mut">Para renovar o cambiar de inquilino, cargá un <b>contrato nuevo</b>: el anterior queda en el historial.</div>
+  <div class="mut">Índices de actualización: IPC en <a href="https://www.indec.gob.ar" target="_blank" rel="noopener">INDEC</a> · ICL en <a href="https://www.bcra.gob.ar" target="_blank" rel="noopener">BCRA</a> (Principales variables).</div>`+(cs.length?cs.map(conCard).join('')+`<h2>Historial de alquileres <span class="mut" style="font-size:13px;text-transform:none;letter-spacing:0">· ${cs.length} contrato${cs.length===1?'':'s'}</span></h2>${histAlq(cs,'inm')}`:'<div class="empty">Este inmueble no tiene contratos cargados.</div>');
 }
 const proxVto=i=>{const t=today();return S.ipe.filter(x=>x.impuesto===i.id&&x.vencimiento&&x.vencimiento>=t&&!x.pagado).map(x=>x.vencimiento).sort()[0]||null};
 function fImp(p){
@@ -793,6 +815,8 @@ function drawPer(){
   <div class="r2">${L('DNI',I('per',x.id,'dni',x.dni))}${L('CUIT',I('per',x.id,'cuit',x.cuit))}${L('Fecha de nacimiento',I('per',x.id,'nacimiento',x.nacimiento,'date'))}${L('Fecha de fallecimiento',I('per',x.id,'fallecimiento',x.fallecimiento,'date'))}</div><div class="r2">${MF('mail','Mail',x)}${MF('tel','Teléfono',x)}</div>${L('Otros datos de contacto',I('per',x.id,'otros',x.otros))}
   <h2>Inmuebles vinculados</h2>${vs.map(v=>{const p=by(S.prop,v.inmueble)||{};return`<div class="sub" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn s" data-act="inm" data-id="${p.id||''}">${esc(pLabel(p)||'—')}</button><div style="min-width:170px;flex:1">${SE('vin',v.id,'vinculo',v.vinculo,OPC('vinculo'),'')}</div>${DEL('vin',v.id,'Quitar')}</div>`}).join('')||'<div class="mut">Sin inmuebles vinculados.</div>'}
   <div class="bar2" style="margin-top:8px;align-items:center">${PS('id="pvprop"','')}<select id="pvtipo">${opts(OPC('vinculo'),'','Vínculo…')}</select><button class="btn s" data-act="vinper">Vincular</button></div>
+  ${(()=>{const cs=S.con.filter(c=>c.inquilino===x.id).sort((a,b)=>(b.inicio||'').localeCompare(a.inicio||''));
+    return`<h2>Historial de alquileres${cs.length?` <span class="mut" style="font-size:13px;text-transform:none;letter-spacing:0">· ${cs.length} contrato${cs.length===1?'':'s'} como inquilino</span>`:''}</h2>${cs.length?histAlq(cs,'per'):'<div class="mut">No tiene contratos de alquiler como inquilino.</div>'}`})()}
   <div class="bar2" style="margin-top:12px">${DEL('per',x.id,'Eliminar persona')}</div>`;
 }
 const CC_PER=[['Inquilinos','#043C91',/inquilin/],['Comodatarios','#D60270',/comodat/],['Donantes','#20B038',/donant/],['Testadores y herederos','#FC1F43',/testad|hered|benefic/],['Garantes','#3D8BD9',/garant/]],CC_PER_OTRO='#7A8899';
@@ -908,6 +932,8 @@ async function pvDraw(el){const d=el._pv;if(!d)return;const n=d.doc.numPages;d.p
   cv.width=vp.width;cv.height=vp.height;cv.style.width=w+'px';cv.style.height=(vp.height/dpr)+'px';
   if(el._task)try{el._task.cancel()}catch(x){}const tk=page.render({canvasContext:cv.getContext('2d'),viewport:vp});el._task=tk;try{await tk.promise}catch(x){if(x&&x.name==='RenderingCancelledException')return;throw x}if(el._task===tk)el._task=null;ofiIgualar(el);{const tw=tx2&&Math.round(tx2.getBoundingClientRect().width),cw=Math.round(cv.getBoundingClientRect().width);if(tw&&Math.abs(tw-cw)>1&&!el._re){el._re=1;try{await pvDraw(el)}finally{el._re=0}return}}
   const box=el.closest('.ofibox')||el;box.querySelectorAll('.pvn').forEach(x=>x.textContent=d.pg+' / '+n);box.querySelectorAll('[data-pv="-1"]').forEach(x=>x.disabled=d.pg<=1);box.querySelectorAll('[data-pv="1"]').forEach(x=>x.disabled=d.pg>=n);box.querySelectorAll('.pvbar').forEach(x=>x.style.display=n>1?'':'none')}
+// Pagos plegados de contratos vencidos: recordar cuáles quedaron abiertos para que no se cierren al redibujar
+const CPA_OPEN=new Set();document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.cpaplg'))d.open?CPA_OPEN.add(d.dataset.cpa):CPA_OPEN.delete(d.dataset.cpa)},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b)return;e.preventDefault();e.stopPropagation();const box=b.closest('.ofibox'),el=box&&box.querySelector('.ofiprev');if(el&&el._pv){const abajo=!!b.closest('.pvbot');el._pv.pg+=+b.dataset.pv;pvDraw(el).then(()=>{if(abajo)box.scrollIntoView({block:'start',behavior:'smooth'})})}},true);
 const OFI_ED=()=>ROL==='admin'||ROL==='editor';
 const ofiTxt=o=>nrm([o.tema,o.respuesta,o.enviada_desde,o.notas,o.por,fd(o.fecha_ingreso),fd(o.fecha_respuesta),...(o.adjuntos||[]).map(a=>a.name)].join(' '));
@@ -1061,7 +1087,7 @@ function cdPregunta(c,ed){
   if(c.se_responde==='no')return`<div class="cdq cerr"><b>No se responde · cadena cerrada</b>${ed?` <button type="button" class="btn x" data-act="cdres" data-id="${c.id}" data-v="">Reabrir</button>`:''}</div>`;
   if(c.se_responde==='si')return`<div class="cdq si"><b>Se responde</b> <span class="mut">— cargá la respuesta con “+ Agregar carta a esta cadena”.</span>${ed?` <button type="button" class="btn x" data-act="cdres" data-id="${c.id}" data-v="">Cambiar</button>`:''}</div>`;
   if(!cdListo(c))return`<div class="cdq"><span class="mut">Cuando tenga el <b>estado de la entrega</b>, vas a poder indicar si se responde.</span></div>`;
-  return ed?`<div class="cdq preg"><b>¿Se responde?</b><div class="bar2" style="margin:8px 0 0"><button type="button" class="btn" data-act="cdres" data-id="${c.id}" data-v="si">Sí, se responde</button><button type="button" class="btn s" data-act="cdres" data-id="${c.id}" data-v="no">No, cerrar</button></div></div>`:`<div class="cdq preg"><b>¿Se responde?</b> <span class="mut">Pendiente de decidir.</span></div>`}
+  return ed?`<div class="cdq preg"><b>¿Se responde?</b><div class="bar2" style="margin:8px 0 0"><button type="button" class="btn" data-act="cdres" data-id="${c.id}" data-v="si">Sí, se responde</button><button type="button" class="btn s" data-act="cdres" data-id="${c.id}" data-v="no">No, cerrar</button><button type="button" class="btn s" data-act="cdadd" data-id="${c.id}" data-tipo="${c.tipo}" title="Queda en la misma cadena, sin cerrarla">${c.tipo==='enviada'?'Enviamos otra':'Nos enviaron otra'}</button></div><div class="mut" style="font-size:12px;margin-top:6px">${c.tipo==='enviada'?'Si mandamos otra sin tener respuesta, cargala con “Enviamos otra” y quedan juntas.':'Si nos mandaron otra antes de responder, cargala con “Nos enviaron otra” y quedan juntas.'}</div></div>`:`<div class="cdq preg"><b>¿Se responde?</b> <span class="mut">Pendiente de decidir.</span></div>`}
 // Formulario: enviada o recibida
 function fCD(c,base){
   const dests=[...new Set(S.cd.map(x=>x.destinatario).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),sols=[...new Set(S.cd.map(x=>x.solicitante).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
@@ -1069,7 +1095,7 @@ function fCD(c,base){
   dOpen(`${dHead(c?'Editar carta documento':base?'Nueva carta en la cadena':'Nueva carta documento',c?c.destinatario:base?base.destinatario:'Si el destinatario ya tiene cartas, se suma a esa cadena.')}
   <form id="dcd" data-id="${c?c.id:''}" style="margin-top:10px">
   <div class="ofisec"><div class="ofisecT">1 · Carta documento</div>
-  <div class="cdtipo"><label><input type="radio" name="tipo" value="enviada" ${env?'checked':''}> <b>La enviamos</b></label><label><input type="radio" name="tipo" value="recibida" ${env?'':'checked'}> <b>Nos la enviaron</b></label></div>
+  <div class="cdtipo"><label><input type="radio" name="tipo" value="enviada" ${env?'checked':''}> <b>Enviado</b></label><label><input type="radio" name="tipo" value="recibida" ${env?'':'checked'}> <b>Recibido</b></label></div>
   <div class="r2">${L(`<span class="cdlbl-dest">${env?'Destinatario *':'Remitente (quién nos la mandó) *'}</span>`,`<input name="destinatario" required list="dcddest" value="${esc(v.destinatario||'')}" ${base&&!c?'':'autofocus'} placeholder="Elegí uno existente o escribí uno nuevo" autocomplete="off">`)}${L(`<span class="cdlbl-fecha">${env?'Fecha de envío':'Fecha de ingreso'}</span>`,`<input name="fecha" type="date" value="${esc(v.fecha||'')}">`)}</div>
   <datalist id="dcddest">${dests.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
   ${L('Carta documento adjunta',`${(v.adjuntos||[]).map((a,i)=>`<label class="chk" style="display:flex;gap:6px;align-items:center"><span>📎 ${att(a)}</span><span class="mut" style="margin-left:auto"><input type="checkbox" name="quitar" value="${i}" style="width:auto"> quitar</span></label>`).join('')}<input type="file" name="files" multiple>`)}</div>
@@ -1121,6 +1147,7 @@ document.addEventListener('keydown',e=>{const b=e.target;if(!b||!b.classList||!b
 // ¿El contrato estaba vigente en el mes m (AAAA-MM)? (empezó antes o durante ese mes y no había terminado)
 const cubreMes=(c,m)=>{const i=String(c.inicio||'').slice(0,7),f=String(c.fin||'').slice(0,7);return(!i||i<=m)&&(!f||f>=m)};
 function vAlqs(){
+  if(F.av===undefined)F.av='vig';   // por defecto solo los contratos vigentes: los vencidos se ven eligiendo "Contratos vencidos" o "Todos"
   const h=today(),m=F.am2||h.slice(0,7),dir=c=>(by(S.prop,c.inmueble)||{}).direccion||'',nom=c=>(by(S.per,c.inquilino)||{}).nombre||'';
   let lim=null;if(['3','6','12'].includes(F.av)){const d=new Date();d.setMonth(d.getMonth()+(+F.av));lim=d.toISOString().slice(0,10)}
   const PC=new Map(S.cpa.map(y=>[y.contrato+'|'+String(y.periodo).slice(0,7),y]));
@@ -1543,7 +1570,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='infdl')dlInf();
   else if(a==='ofinew')fOfi(null);
   else if(a==='cdnew')fCD(null);
-  else if(a==='cdadd'){const c=by(S.cd,t.dataset.id);if(c)fCD(null,{destinatario:c.destinatario,tipo:c.tipo==='enviada'?'recibida':'enviada'})}
+  else if(a==='cdadd'){const c=by(S.cd,t.dataset.id);if(c)fCD(null,{destinatario:c.destinatario,tipo:t.dataset.tipo||c.tipo})}
   else if(a==='cded'){const c=by(S.cd,t.dataset.id);if(c)fCD(c)}
   else if(a==='cdtog'){const k=t.dataset.k;CD_OPEN.has(k)?CD_OPEN.delete(k):CD_OPEN.add(k);render()}
   else if(a==='cdsel'){clearTimeout(window._fc);F.cq=t.dataset.t;CD_LASTQ=F.cq;CD_PICK=true;CD_OPEN.add(t.dataset.k);render()}
