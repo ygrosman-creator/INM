@@ -465,7 +465,11 @@ function anillo(v,tab,titulo,hecho,total,detalle,c1,c2){
 function anillos(){
   const m=today().slice(0,7),mes=MESES[+m.slice(5,7)-1].toLowerCase(),y=m.slice(0,4),v=true;
   const vig=S.con.filter(vigente),cob=vig.filter(c=>S.cpa.some(z=>z.contrato===c.id&&String(z.periodo).startsWith(m)&&z.pagado===true)).length;
-  const ia=new Set(S.imp.filter(i=>impAmia(i)).map(i=>i.id)),im=S.ipe.filter(z=>ia.has(z.impuesto)&&String(z.periodo).startsWith(m)),imp=im.filter(z=>z.pagado===true).length;
+  // Impuestos: el total no puede ser solo los meses ya cargados (se cargan recién al pagarlos y daría siempre 100%).
+  // Se esperan este mes los impuestos que paga AMIA que tuvieron período el mes anterior o que ya tienen este mes cargado.
+  const ia=new Set(S.imp.filter(i=>impAmia(i)).map(i=>i.id)),pd=new Date(+m.slice(0,4),+m.slice(5,7)-2,1),ma=pd.getFullYear()+'-'+String(pd.getMonth()+1).padStart(2,'0');
+  const esp=new Set(S.ipe.filter(z=>ia.has(z.impuesto)&&(String(z.periodo).startsWith(m)||String(z.periodo).startsWith(ma))).map(z=>z.impuesto));
+  const im=[...esp],imp=im.filter(id=>S.ipe.some(z=>z.impuesto===id&&String(z.periodo).startsWith(m)&&z.pagado===true)).length;
   const ry=S.rep.filter(r=>String(r.fechaSol||r.created_at||'').startsWith(y)),rf=ry.filter(r=>estOf(r)===ESTADOS[3]).length;
   return`<div class="rings">${anillo(0,'alqs','Alquileres cobrados',cob,vig.length,'contratos vigentes · '+mes,'#20B038','#5BD36F')}${anillo(0,'imps','Impuestos pagados',imp,im.length,'que paga AMIA · '+mes,'#D60270','#FF4FA3')}${anillo(0,'reps','Reparaciones finalizadas',rf,ry.length,'pedidas en '+y,OSCURO()?'#5B9BF5':'#043C91',OSCURO()?'#9FC2F8':'#3D8BD9')}</div>`;
 }
