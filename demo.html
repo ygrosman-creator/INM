@@ -583,8 +583,15 @@ function anillos(){
 function vIni(){
   return`<h2 style="margin-top:4px">Este mes</h2>`+kpis()+`<h2>Reportes rápidos</h2>`+rapidos();
 }
+// Reparaciones archivadas: finalizadas con el pago cancelado (pagado del todo) o dadas de baja. Salen del tablero y van al historial.
+const repArch=r=>estOf(r)===ESTADOS[3]&&['Pagado','Pagado de más','Pagado sin presupuesto','Dado de baja'].includes(epago(r));
 function vKan(){
-  return`<div class="bar2"><button class="btn" data-act="new" data-k="rep">+ Nueva reparación</button></div><div class="kan">`+ESTADOS.map((e,i)=>{const l=S.rep.filter(r=>estOf(r)===e);return`<div class="col c${i}" data-drop="${e}"><h3>${e} <span class="mut">${l.length}</span></h3>`+l.map(r=>{const p=by(S.prop,r.prop);return`<div class="kc" draggable="true" data-act="rep" data-id="${r.id}"><b>${esc(r.titulo||'Sin título')}</b><div class="mut">${esc(p?p.direccion:'')}</div>${kprov(r)}<div style="margin-top:4px">${pb(r.prioridad||'Normal')} ${xb(r)}</div></div>`}).join('')+'</div>'}).join('')+'</div><div class="mut">Arrastrá las tarjetas para cambiar el estado (en el celular, abrí la reparación).</div>';
+  const arch=S.rep.filter(repArch);
+  if(F.kh){const q=String(F.khq||'').toLowerCase(),fr=r=>String(r.fechaSol||r.created_at||'');
+    const l=arch.filter(r=>!q||[r.titulo,provN(r),(by(S.prop,r.prop)||{}).direccion].join(' ').toLowerCase().includes(q)).sort((a,b)=>fr(b).localeCompare(fr(a)));
+    return`<div class="bar2"><button class="btn s" data-act="kh" data-v="">← Volver al tablero</button><input data-flt="khq" placeholder="Buscar en el historial…" value="${esc(F.khq||'')}" style="max-width:280px"></div>
+    <h2>Historial de reparaciones <span class="mut" style="font-size:13px;text-transform:none;letter-spacing:0">· ${arch.length} finalizada${arch.length===1?'':'s'} con el pago cancelado o dada${arch.length===1?'':'s'} de baja</span></h2><div class="card">${repTable(l)}</div>`}
+  return`<div class="bar2"><button class="btn" data-act="new" data-k="rep">+ Nueva reparación</button><button class="btn s" data-act="kh" data-v="1">Historial (${arch.length})</button></div><div class="kan">`+ESTADOS.map((e,i)=>{const l=S.rep.filter(r=>estOf(r)===e&&!repArch(r));return`<div class="col c${i}" data-drop="${e}"><h3>${e} <span class="mut">${l.length}</span></h3>`+l.map(r=>{const p=by(S.prop,r.prop);return`<div class="kc" draggable="true" data-act="rep" data-id="${r.id}"><b>${esc(r.titulo||'Sin título')}</b><div class="mut">${esc(p?p.direccion:'')}</div>${kprov(r)}<div style="margin-top:4px">${pb(r.prioridad||'Normal')} ${xb(r)}</div></div>`}).join('')+'</div>'}).join('')+'</div><div class="mut">Arrastrá las tarjetas para cambiar el estado (en el celular, abrí la reparación).</div>';
 }
 const RK=[2,1,0,3];
 const OPS2=[['lista','Listado de reparaciones'],['estado','Por estado'],['inmueble','Por inmueble'],['proveedor','Por proveedor'],['tipo','Por tipo de arreglo']];let SEL2=new Set(),PREV2=null;
@@ -1536,6 +1543,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='navt'){NAVX=!NAVX;$('.mwrap').classList.remove('shut');$('#root').classList.toggle('navx',NAVX)}
   else if(a==='inm'){if(String(getSelection()).trim())return;FT=t.dataset.t||'datos';openDlg({type:'inm',id:t.dataset.id})}
   else if(a==='ftab'){FT=t.dataset.v;drawInm()}
+  else if(a==='kh'){F.kh=t.dataset.v;F.khq='';render();scrollTo(0,0)}
   else if(a==='impd')openDlg({type:'imp',id:t.dataset.id});
   else if(a==='newimp')openDlg({type:'form',k:'imp'});
   else if(a==='newalq')openDlg({type:'form',k:'alq'});
@@ -1686,6 +1694,8 @@ document.addEventListener('change',async ev=>{
   if(okU&&(t.type==='checkbox'||msg!=='Guardado ✓'))toast(msg,2200);
 });
 document.addEventListener('input',ev=>{const e=ev.target,k=e.dataset.flt;if(e.dataset&&e.dataset.num!==undefined){liveNum(e);return}if(k&&e.tagName==='INPUT'&&e.type==='text'&&e.dataset.ps===undefined&&e.dataset.pp===undefined){const g0=searchGo(k,e.value.trim(),false);if(g0){clearTimeout(window._f);F[k]='';e.value='';try{e.blur()}catch(x){}g0();render();return}F[k]=e.value;PREV3=null;PREVI=null;clearTimeout(window._f);window._f=setTimeout(()=>{render();const n=document.querySelector('[data-flt="'+k+'"]');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)}});
+// Buscador del historial de reparaciones: filtra las filas en el momento, sin redibujar la pantalla
+document.addEventListener('input',e=>{const n=e.target;if(!n||n.dataset.flt!=='khq')return;const q=n.value.trim().toLowerCase();document.querySelectorAll('#app tr.row[data-act="rep"]').forEach(tr=>{tr.style.display=!q||tr.innerText.toLowerCase().includes(q)?'':'none'})});
 document.addEventListener('dragstart',e=>{const c=e.target.closest('.kc');if(c)dragId=c.dataset.id});
 document.addEventListener('dragover',e=>{if(hasFiles(e)){e.preventDefault();const ok=!!dropInput(e);e.dataTransfer.dropEffect=ok?'copy':'none';const d=$('#dlg');if(d)d.classList.toggle('dropping',ok);return}if(e.target.closest('.col'))e.preventDefault()});
 document.addEventListener('drop',e=>{if(hasFiles(e)){e.preventDefault();dropFiles(e);return}const c=e.target.closest('.col');if(c&&dragId){e.preventDefault();upd('rep',dragId,{estado:c.dataset.drop});dragId=null}});
