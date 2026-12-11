@@ -388,6 +388,9 @@ header h1.logo .inm{font-family:var(--fh);font-size:13px;font-weight:800;color:#
 .cpachips .ok{background:#e3f4e7;color:#1b7a34}.cpachips .no{background:#fdeaea;color:#b3261e}
 .cpaplg[open] .cpachips{display:none}
 .histalq{padding:8px 10px}.histalq table{min-width:0;font-size:13px}.histalq th,.histalq td{padding:5px 6px}.histalq .badge{font-size:11px;padding:1px 6px}
+.tesgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px}.tesgrid .card label{margin-top:6px}
+.tesbit{display:flex;flex-direction:column;gap:8px;margin-top:10px}.tesbi{border:1px solid var(--bd);border-left:4px solid var(--bd);border-radius:8px;padding:8px 10px;background:var(--card)}.tesbi.alerta{border-left-color:var(--rtx)}
+tr.tessel td{background:var(--acbg)}.tesprevb .ofiprev{max-height:none}
 
 #demobar{background:#D60270;color:#fff;font:14px/1.4 "Open Sans",Arial,sans-serif;position:sticky;top:0;z-index:60;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 #demobar .in{max-width:1500px;margin:0 auto;padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
@@ -504,8 +507,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',minimumFractionDigits:0,maximumFractionDigits:2}).format(n||0);
 const today=()=>new Date().toISOString().slice(0,10);
-const COL={prop:'propiedades',rep:'reparaciones',pre:'presupuestos',pag:'pagos',prov:'proveedores',opc:'opciones',per:'personas',vin:'vinculos',doc:'documentos',nov:'novedades_legales',sep:'sepelios',imp:'impuestos',ipe:'impuestos_periodos',con:'contratos',cpa:'alquiler_pagos',llv:'llaves',caj:'contratos_ajustes',ofi:'oficios',cd:'cartas_documento'};
-const S={prop:[],rep:[],pre:[],pag:[],prov:[],opc:[],per:[],vin:[],doc:[],nov:[],sep:[],imp:[],ipe:[],con:[],cpa:[],llv:[],caj:[],ofi:[],cd:[]};
+const COL={prop:'propiedades',rep:'reparaciones',pre:'presupuestos',pag:'pagos',prov:'proveedores',opc:'opciones',per:'personas',vin:'vinculos',doc:'documentos',nov:'novedades_legales',sep:'sepelios',imp:'impuestos',ipe:'impuestos_periodos',con:'contratos',cpa:'alquiler_pagos',llv:'llaves',caj:'contratos_ajustes',ofi:'oficios',cd:'cartas_documento',tes:'testamentos'};
+const S={prop:[],rep:[],pre:[],pag:[],prov:[],opc:[],per:[],vin:[],doc:[],nov:[],sep:[],imp:[],ipe:[],con:[],cpa:[],llv:[],caj:[],ofi:[],cd:[],tes:[]};
 const ESTADOS=['PENDIENTE DE REVISIÓN','SOLICITADO PRESUPUESTO','EN EJECUCIÓN','FINALIZADO'];
 const PRIO=['Baja','Normal','Alta','Urgente'],CATS=['Plomería','Electricidad','Albañilería','Pintura','Techos','Ascensores','Seguridad','Otros'];
 const PEST=['Recibido','En evaluación','Aprobado','Rechazado','Vencido'],MEDIOS=['Transferencia','Cheque','Efectivo','Otro'],EPROP=['ALQUILADO','EN ALQUILER','A LA VENTA','EN COMODATO','DE AMIA','VARIOS'];
@@ -1454,9 +1457,9 @@ function vInf(){
   <div class="card" style="margin-top:12px"><div class="ihead"><b class="ttl" style="margin:0">Informe de inmuebles</b><span class="ipill">${INF.cnt||0} inmuebles</span><span class="ipill">${ncol} columnas</span><span style="flex:1"></span>${INF.prev.length?'<button class="btn s noprint" data-act="infdl">Excel</button><button class="btn s noprint" data-act="printcard" data-title="Informe de inmuebles">PDF / Imprimir</button>':''}</div>
   ${INF.prev.length?tbl(INF.prev):'<div class="empty">No hay inmuebles con esos filtros.</div>'}</div></div>`;
 }
-const TABS=[['ini','Inicio',vIni],['kan','Tablero',vKan],['reps','Reparaciones',vReps],['pagos','Control de pagos',vPagos],['res','Resumen económico',vRes],['provs','Proveedores',vProvs],['props','Inmuebles',vProps],['pers','Personas',vPers],['alqs','Alquileres',vAlqs],['imps','Impuestos',vImps],['inf','Informes',vInf],['graf','Gráficos',vGraf],['ofi','Oficios',vOfi],['cd','Cartas documento',vCD]];
+const TABS=[['ini','Inicio',vIni],['kan','Tablero',vKan],['reps','Reparaciones',vReps],['pagos','Control de pagos',vPagos],['res','Resumen económico',vRes],['provs','Proveedores',vProvs],['props','Inmuebles',vProps],['pers','Personas',vPers],['alqs','Alquileres',vAlqs],['imps','Impuestos',vImps],['inf','Informes',vInf],['graf','Gráficos',vGraf],['tes','Testamentos',vTes],['ofi','Oficios',vOfi],['cd','Cartas documento',vCD]];
 // Frase grande de cada pantalla (debajo del rótulo con el nombre de la sección)
-const FRASES={ini:'Todo de un vistazo.',kan:'Qué se arregló, cuánto costó y qué falta pagar.',reps:'Cada arreglo, con su presupuesto y su pago.',pagos:'Lo aprobado, lo pagado y lo que falta.',res:'Cuánto se gastó en reparaciones y en qué.',provs:'Quién trabaja con nosotros y cuánto cobró.',props:'Todos los inmuebles, con su situación al día.',pers:'Inquilinos, donantes y contactos.',alqs:'Quién pagó, cuánto y cuándo ajusta.',imps:'Qué vence, qué se pagó y qué falta.',ofi:'Cada oficio, con su respuesta, agrupado por tema.',cd:'Cartas documento enviadas y recibidas, por destinatario.',inf:'Informes listos para descargar.',graf:'La cartera en números.'};
+const FRASES={tes:'Cada testamento, con sus inmuebles, papeles y seguimiento.',ini:'Todo de un vistazo.',kan:'Qué se arregló, cuánto costó y qué falta pagar.',reps:'Cada arreglo, con su presupuesto y su pago.',pagos:'Lo aprobado, lo pagado y lo que falta.',res:'Cuánto se gastó en reparaciones y en qué.',provs:'Quién trabaja con nosotros y cuánto cobró.',props:'Todos los inmuebles, con su situación al día.',pers:'Inquilinos, donantes y contactos.',alqs:'Quién pagó, cuánto y cuándo ajusta.',imps:'Qué vence, qué se pagó y qué falta.',ofi:'Cada oficio, con su respuesta, agrupado por tema.',cd:'Cartas documento enviadas y recibidas, por destinatario.',inf:'Informes listos para descargar.',graf:'La cartera en números.'};
 function render(){
   if(!DB){$('#app').innerHTML='<div class="card empty">Cargando…</div>';return}
   const a=document.activeElement;if(a&&a.dataset&&a.dataset.flt&&a.tagName==='INPUT'&&a.type==='text')return;
@@ -1505,6 +1508,108 @@ function drawRep(){
 const dupBtn=()=>{const d=$('#dlg');d.innerHTML+='<div class="dupbar noprint"><button class="dup" data-act="up" title="Volver arriba">↑</button></div>';const h=d.querySelector('h2');if(h)h.insertAdjacentHTML('beforeend',`<button class="uarr noprint" data-act="undo" title="Deshacer el último cambio (Ctrl + Z)" aria-label="Deshacer"${UNDO.length?'':' disabled'}>↶</button>`)};
 const DRAW={rep:()=>{drawRep();dupBtn()},inm:()=>{drawInm();dupBtn()},imp:()=>{drawImp();dupBtn()},per:()=>{drawPer();dupBtn()}};
 function openDlg(o){dlg=o;const d=$('#dlg');if(DRAW[o.type])DRAW[o.type]();else{drawForm();dupBtn()}if(!d.open){d.showModal();const f=document.activeElement;if(f&&f.matches&&f.matches('.uarr,[data-act="close"]'))f.blur()}}
+/* ---------- TESTAMENTOS ----------
+   Cada caso testamentario: testador (puede estar vinculado a Personas), contacto alternativo, inmuebles del legado,
+   archivos (copia del testamento, partida de defunción, declaratoria…), notas generales y bitácora de seguimiento
+   con recordatorios. Al vincular un inmueble se le pone la etiqueta TESTAMENTO (la que usan los Informes consolidados). */
+const TES_EST=['Activo','En sucesión','Ejecutado','Archivado'],TES_CLS={'Activo':'o','En sucesión':'y','Ejecutado':'v','Archivado':''};
+const TES_REL=['Albacea','Familiar','Abogado/a','Escribano/a','Apoderado/a','Otro'];
+let TES_PV={};   // archivo elegido para la vista previa, por testamento
+const tesB=t=>bd(t.estado||'Activo',TES_CLS[t.estado||'Activo']);
+const tesNom=t=>t.testador_nombre||(by(S.per,t.testador_persona)||{}).nombre||'(sin nombre)';
+const tesInms=t=>(t.inmuebles||[]).map(id=>by(S.prop,id)).filter(Boolean);
+const tesTxt=t=>nrm([fd(t.fecha_testamento),tesNom(t),t.testador_dni,t.testador_mail,t.testador_tel,t.alt_nombre,t.alt_relacion,t.alt_tel,t.alt_mail,t.escribania,t.notas,t.estado,...tesInms(t).map(pLabel),...(t.bitacora||[]).map(b=>b.t)].join(' '));
+// Próximo recordatorio pendiente (el más cercano) y cómo avisarlo
+const tesRec=t=>(t.bitacora||[]).filter(b=>b.rec&&!b.hecho).map(b=>b.rec).sort()[0]||null;
+const tesDias=d=>Math.round((Date.parse(d)-Date.parse(today()))/864e5);
+function tesAlerta(d){if(!d)return'<span class="mut">—</span>';const n=tesDias(d);
+  return n<0?bd('Vencido · '+fd(d),'r'):n===0?bd('Hoy','r'):n<=7?bd(`En ${n} día${n===1?'':'s'} · ${fd(d)}`,'y'):`<span class="mut">${fd(d)}</span>`}
+function vTes(){
+  const ed=OFI_ED(),q=nrm(F.tq||'').split(/\s+/).filter(Boolean),fe=F.tese||'',fa=F.tesa||'',anio=t=>String(t.fecha_testamento||'').slice(0,4);
+  const anios=[...new Set(S.tes.map(anio).filter(Boolean))].sort().reverse();
+  // Orden cronológico por fecha del testamento (los que no tienen fecha, al final)
+  const l=S.tes.filter(t=>(!fe||(t.estado||'Activo')===fe)&&(!fa||(fa==='sin'?!anio(t):anio(t)===fa))&&q.every(w=>tesTxt(t).includes(w)))
+    .sort((a,b)=>String(a.fecha_testamento||'9999').localeCompare(String(b.fecha_testamento||'9999'))||tesNom(a).localeCompare(tesNom(b),'es'));
+  const alertas=S.tes.filter(t=>{const r=tesRec(t);return r&&tesDias(r)<=7}).length;
+  const sinFicha=S.prop.filter(p=>tg(p).includes('TESTAMENTO')&&!S.tes.some(t=>(t.inmuebles||[]).includes(p.id))).length;
+  const ult=t=>{const b=(t.bitacora||[]).slice(-1)[0];return b?`<span class="mut">${fd(String(b.f).slice(0,10))}</span> ${esc(String(b.t||'').slice(0,70))}${String(b.t||'').length>70?'…':''}`:'<span class="mut">—</span>'};
+  return`<div class="bar2"><input data-flt="tq" placeholder="Buscar en testamentos: testador, referente, inmueble, DNI…" value="${esc(F.tq||'')}" autocomplete="off" style="max-width:380px">
+    <select data-flt="tesa" style="max-width:200px">${opts([...anios.map(a=>[a,'Testado en '+a]),['sin','Sin fecha de testamento']],fa,'Todos los años')}</select><select data-flt="tese" style="max-width:220px">${opts(TES_EST,fe,'Todos los estados')}</select>${ed?'<button class="btn" data-act="tesnew">+ Nuevo testamento</button>':''}</div>
+  <div class="mut" style="margin-bottom:8px">${S.tes.length} testamento${S.tes.length===1?'':'s'}${alertas?` · <b style="color:var(--rtx)">${alertas} seguimiento${alertas===1?'':'s'} vencido${alertas===1?'':'s'} o por vencer (7 días)</b>`:''}${sinFicha?` · ${sinFicha} inmueble${sinFicha===1?'':'s'} con etiqueta TESTAMENTO todavía sin ficha`:''}</div>
+  <div class="card wrap">${l.length?`<table style="min-width:760px"><tr><th>Fecha del testamento</th><th>Testador</th><th>Inmuebles</th><th>Estado</th><th>Contacto alternativo</th><th>Próximo seguimiento</th><th>Última novedad</th></tr>
+  ${l.map(t=>{const is=tesInms(t);return`<tr class="row tesrow" data-act="tesopen" data-id="${t.id}"><td style="white-space:nowrap">${t.fecha_testamento?fd(t.fecha_testamento):'<span class="mut">Sin fecha</span>'}</td><td><b>${esc(tesNom(t))}</b>${t.testador_fallecimiento?`<div class="mut">Falleció el ${fd(t.testador_fallecimiento)}</div>`:''}</td>
+    <td>${is.length?is.map(p=>esc(p.direccion||'')).join('<br>'):'<span class="mut">Sin inmuebles</span>'}</td><td>${tesB(t)}</td>
+    <td>${t.alt_nombre?`${esc(t.alt_nombre)}${t.alt_relacion?`<div class="mut">${esc(t.alt_relacion)}</div>`:''}`:'<span class="mut">—</span>'}</td><td>${tesAlerta(tesRec(t))}</td><td style="max-width:260px">${ult(t)}</td></tr>`}).join('')}</table>`
+  :`<div class="empty">${S.tes.length?'Ningún testamento coincide con la búsqueda.':'Todavía no hay testamentos cargados.'}</div>`}</div>`;
+}
+// Buscador del listado: filtra en el momento, sin redibujar
+document.addEventListener('input',e=>{const n=e.target;if(!n||n.dataset.flt!=='tq')return;const q=nrm(n.value).split(/\s+/).filter(Boolean);
+  document.querySelectorAll('#app tr.tesrow').forEach(tr=>{const t=by(S.tes,tr.dataset.id);tr.style.display=!t||q.every(w=>tesTxt(t).includes(w))?'':'none'})});
+function drawTes(){
+  const t=by(S.tes,dlg.id),d=$('#dlg');if(!t){d.close();return}
+  const c='tes',id=t.id,per=by(S.per,t.testador_persona),is=tesInms(t),adj=t.adjuntos||[],ed=OFI_ED();
+  const pvi=Math.min(TES_PV[id]??adj.findIndex(ofiPrevOk),adj.length-1),pa=pvi>=0?adj[pvi]:null;
+  const bit=[...(t.bitacora||[])].reverse();
+  d.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><div class="mut" style="font-size:11px;text-transform:uppercase;letter-spacing:.08em">Testamento</div><h2 style="margin:0">${esc(tesNom(t))}</h2></div><button class="btn x" data-act="close">✕</button></div>
+  <div class="r2" style="margin-top:8px">${L('Estado del caso',SE(c,id,'estado',t.estado||'Activo',TES_EST))}${L('Fecha del testamento',I(c,id,'fecha_testamento',t.fecha_testamento,'date'))}${L('Escribanía / registro / protocolo',I(c,id,'escribania',t.escribania))}</div>
+  <div class="tesgrid">
+    <div class="card"><div class="ofisecT">Testador</div>
+      <label>Vincular con Personas</label><div style="display:flex;gap:6px;align-items:center">${PP(`data-tesper="${id}"`,t.testador_persona,'Buscar en Personas (opcional)…')}${per?`<button class="btn x" data-act="perd" data-id="${per.id}">Ver persona</button>`:ed?`<button class="btn x" data-act="tesmkper" data-id="${id}" title="Crea la persona con estos datos">+ Crear en Personas</button>`:''}</div>
+      ${L('Nombre completo',I(c,id,'testador_nombre',t.testador_nombre))}
+      <div class="r2">${L('DNI / identificación',I(c,id,'testador_dni',t.testador_dni))}${L('Fecha de nacimiento',I(c,id,'testador_nacimiento',t.testador_nacimiento,'date'))}${L('Fecha de fallecimiento',I(c,id,'testador_fallecimiento',t.testador_fallecimiento,'date'))}</div>
+      <div class="r2">${L('Teléfono',I(c,id,'testador_tel',t.testador_tel,'tel'))}${L('Correo electrónico',I(c,id,'testador_mail',t.testador_mail,'email'))}</div></div>
+    <div class="card"><div class="ofisecT">Contacto alternativo / referente</div>
+      ${L('Nombre completo',I(c,id,'alt_nombre',t.alt_nombre))}
+      ${L('Vínculo o relación',`<input data-c="${c}" data-id="${id}" data-f="alt_relacion" list="tesrel" value="${esc(t.alt_relacion||'')}" placeholder="Albacea, familiar, abogado…"><datalist id="tesrel">${TES_REL.map(x=>`<option value="${x}">`).join('')}</datalist>`)}
+      <div class="r2">${L('Teléfono',I(c,id,'alt_tel',t.alt_tel,'tel'))}${L('Correo electrónico',I(c,id,'alt_mail',t.alt_mail,'email'))}</div></div>
+  </div>
+  <h2>Inmuebles vinculados</h2>
+  ${is.map(p=>`<div class="sub" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn s" data-act="inm" data-id="${p.id}">${esc(pLabel(p))}</button><span class="mut">${tg(p).includes('TESTAMENTO')?'Etiqueta TESTAMENTO ✓':''}</span>${ed?`<button class="btn x" data-act="tesunl" data-id="${id}" data-p="${p.id}" style="margin-left:auto">Quitar</button>`:''}</div>`).join('')||'<div class="mut">Sin inmuebles vinculados.</div>'}
+  ${ed?`<div class="bar2" style="margin-top:8px;align-items:center">${PS('id="tesprop"','')}<button class="btn s" data-act="teslnk" data-id="${id}">Vincular inmueble</button></div><div class="mut">Al vincularlo se le pone la etiqueta TESTAMENTO, así aparece en los Informes consolidados.</div>`:''}
+  <h2>Documentación</h2>
+  <div class="card">${adj.length?`<table class="zebra" style="min-width:0"><tr><th>Archivo</th><th>Subido</th><th></th></tr>${adj.map((a,i)=>`<tr${i===pvi?' class="tessel"':''}><td>📎 ${att(a)}</td><td class="mut" style="white-space:nowrap">${fd(a.fecha)}</td><td style="white-space:nowrap;text-align:right">${ofiPrevOk(a)?`<button class="btn x" data-act="tespv" data-id="${id}" data-i="${i}">${i===pvi?'Viendo':'Ver'}</button>`:''} <a class="btn x" href="#" data-sign="${esc(a.url)}">Descargar</a> ${ed?`<button class="btn x" data-act="tesdeladj" data-id="${id}" data-i="${i}">${ARM==='tesadj'+id+i?'¿Seguro?':'✕'}</button>`:''}</td></tr>`).join('')}</table>`:'<div class="mut">Todavía no hay archivos.</div>'}
+  ${ed&&ASSETS?`<div class="bar2" style="margin-top:8px"><input type="file" data-tesup="${id}" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,image/*,application/pdf"><span class="mut">PDF, JPG, PNG o Word: copia del testamento, partida de defunción, declaratoria…</span></div>`:''}
+  ${pa&&ofiPrevOk(pa)?`<div class="ofibox tesprevb" style="margin-top:10px"><div class="ofiadjrow"><span class="mut">Vista previa: ${esc(pa.name||'')}</span>${PVBAR('pvtop')}</div><div class="ofiprev" data-prev="${esc(pa.url)}" data-tipo="${ofiPrevOk(pa)}"><span class="mut">Cargando vista previa…</span></div>${PVBAR('pvbot')}</div>`:''}</div>
+  <h2>Notas generales</h2><textarea data-c="${c}" data-id="${id}" data-f="notas" rows="4" placeholder="Observaciones importantes, condiciones particulares del legado…">${esc(t.notas||'')}</textarea>
+  <h2>Bitácora de seguimiento</h2>
+  ${ed?`<div class="card"><textarea id="tesbt" rows="2" placeholder="Qué gestión se hizo…"></textarea><div class="bar2" style="margin-top:6px;align-items:end"><div>${L('Próximo recordatorio (opcional)','<input type="date" id="tesbr">')}</div><button class="btn s" data-act="tesbit" data-id="${id}">Agregar a la bitácora</button></div><div class="mut">La fecha y quién lo carga se completan solos.</div></div>`:''}
+  <div class="tesbit">${bit.map(b=>`<div class="tesbi${b.rec&&!b.hecho&&tesDias(b.rec)<=7?' alerta':''}"><div class="mut">${b.f?new Date(b.f).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'}):''} · ${esc(b.por||'')}</div><div style="white-space:pre-wrap">${esc(b.t||'')}</div>
+    ${b.rec?`<label class="chk" style="margin-top:4px"><input type="checkbox" data-tesdone="${id}" data-b="${esc(b.id)}" ${b.hecho?'checked':''} ${ed?'':'disabled'}> Recordatorio: ${b.hecho?`<s>${fd(b.rec)}</s> <span class="mut">hecho</span>`:tesAlerta(b.rec)}</label>`:''}</div>`).join('')||'<div class="mut">Todavía no hay seguimientos.</div>'}</div>
+  ${ed?`<div class="bar2" style="margin-top:14px">${DEL('tes',id,'Eliminar testamento')}</div>`:''}`;
+  setTimeout(ofiPrevLoad,0);
+}
+DRAW.tes=()=>{drawTes();dupBtn()};
+// Etiqueta TESTAMENTO en el inmueble: se pone al vincularlo y se quita si ya no queda en ningún testamento
+async function tesEtq(pid,poner){const p=by(S.prop,pid);if(!p)return;const cur=tg(p);
+  if(poner&&!cur.includes('TESTAMENTO'))await upd('prop',pid,{etiquetas:[...cur,'TESTAMENTO']});
+  if(!poner&&cur.includes('TESTAMENTO')&&!S.tes.some(t=>(t.inmuebles||[]).includes(pid)))await upd('prop',pid,{etiquetas:cur.filter(x=>x!=='TESTAMENTO')})}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^="tes"]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,t=id?by(S.tes,id):null;
+  if(a==='tesopen'){e.preventDefault();F.tq='';const n=document.querySelector('[data-flt="tq"]');if(n){n.value='';document.querySelectorAll('#app tr.tesrow').forEach(tr=>tr.style.display='')}openDlg({type:'tes',id});return}
+  if(a==='tesnew'){const x=await w(()=>DB.collection('testamentos').add({estado:'Activo',por:me()||UEMAIL}));if(x)openDlg({type:'tes',id:x.id});return}
+  if(!t)return;
+  if(a==='teslnk'){const pid=$('#tesprop').dataset.pid;if(!pid)return toast('Elegí un inmueble de la lista.');if((t.inmuebles||[]).includes(pid))return toast('Ese inmueble ya está vinculado.');
+    if(await upd('tes',id,{inmuebles:[...(t.inmuebles||[]),pid]})){await tesEtq(pid,true);toast('Inmueble vinculado · etiqueta TESTAMENTO ✓',2500);redrawDlg()}return}
+  if(a==='tesunl'){const pid=b.dataset.p;if(await upd('tes',id,{inmuebles:(t.inmuebles||[]).filter(x=>x!==pid)})){await tesEtq(pid,false);redrawDlg()}return}
+  if(a==='tespv'){TES_PV[id]=+b.dataset.i;redrawDlg();return}
+  if(a==='tesdeladj'){const i=+b.dataset.i,key='tesadj'+id+i;if(ARM!==key){ARM=key;b.textContent='¿Seguro?';return}ARM=null;
+    if(await upd('tes',id,{adjuntos:(t.adjuntos||[]).filter((x,j)=>j!==i)})){delete TES_PV[id];redrawDlg()}return}
+  if(a==='tesbit'){const tx=$('#tesbt').value.trim(),rec=$('#tesbr').value||null;if(!tx)return toast('Escribí la gestión realizada.');
+    const nb={id:(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)),f:new Date().toISOString(),por:me()||UEMAIL||'',t:tx,rec,hecho:false};
+    if(await upd('tes',id,{bitacora:[...(t.bitacora||[]),nb]})){toast('Agregado a la bitácora ✓',2000);redrawDlg()}return}
+  if(a==='tesmkper'){const v={nombre:t.testador_nombre||'',dni:t.testador_dni||null,nacimiento:t.testador_nacimiento||null,fallecimiento:t.testador_fallecimiento||null,mail:t.testador_mail||null,telefono:t.testador_tel||null};
+    if(!v.nombre)return toast('Primero escribí el nombre del testador.');const x=await w(()=>DB.collection('personas').add(v));if(x){await upd('tes',id,{testador_persona:x.id});toast('Persona creada y vinculada ✓',2500);redrawDlg()}return}
+});
+document.addEventListener('change',async e=>{const n=e.target;
+  // Testador elegido de Personas: se vincula y se completan los datos que estén vacíos
+  if(n.dataset&&n.dataset.tesper){const id=n.dataset.tesper,t=by(S.tes,id),val=n.value.trim(),x=val?S.per.find(z=>perLabel(z)===val):null;if(val&&!x)return;if(!t)return;const v={testador_persona:x?x.id:null};
+    if(x){const fill=(f,val)=>{if(!t[f]&&val)v[f]=val};fill('testador_nombre',x.nombre);fill('testador_dni',x.dni||x.cuit);fill('testador_nacimiento',x.nacimiento);fill('testador_fallecimiento',x.fallecimiento);fill('testador_mail',String(x.mail||'').split(';')[0].trim());fill('testador_tel',String(x.telefono||'').split(';')[0].trim())}
+    if(await upd('tes',id,v))redrawDlg();return}
+  if(n.dataset&&n.dataset.tesup&&n.files.length){const id=n.dataset.tesup,add=[];toast('Subiendo…');
+    for(const f of n.files){const x=await w(()=>ASSETS.upload(f));if(x)add.push({id:x.id,url:x.url,name:f.name,fecha:today()})}
+    const t=by(S.tes,id);if(add.length&&t&&await upd('tes',id,{adjuntos:[...(t.adjuntos||[]),...add]})){toast('Archivo adjuntado ✓',2000);redrawDlg(n)}return}
+  if(n.dataset&&n.dataset.tesdone){const id=n.dataset.tesdone,t=by(S.tes,id);if(!t)return;
+    if(await upd('tes',id,{bitacora:(t.bitacora||[]).map(b=>b.id===n.dataset.b?{...b,hecho:n.checked}:b)})){toast(n.checked?'Recordatorio hecho ✓':'Recordatorio pendiente otra vez',2000);redrawDlg(n)}}
+});
 async function save(){
   const{k,id}=dlg,v={};document.querySelectorAll('#dlg [data-f]').forEach(e=>v[e.dataset.f]=(e.dataset.ps!==undefined||e.dataset.pp!==undefined)?e.dataset.pid:e.value);
   if(!(v.nombre||v.titulo||v.direccion||v.concepto||v.inquilino||(k==='alq'?v.inmueble:'')||'').trim())return toast('Completá los datos principales');
@@ -1830,7 +1935,8 @@ const ICO={menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
   inf:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
   graf:'<path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
   ofi:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
-  cd:'<path d="M4 4h16v16H4z"/><path d="M4 4l8 7 8-7"/><circle cx="16" cy="16" r="2.5"/>'};
+  cd:'<path d="M4 4h16v16H4z"/><path d="M4 4l8 7 8-7"/><circle cx="16" cy="16" r="2.5"/>',
+  tes:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/>'};
 const ico=k=>`<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]||''}</svg>`;
 let NAVX=false;
 document.addEventListener('click',e=>{if(NAVX&&e.target.isConnected&&!e.target.closest('.mwrap')){NAVX=false;$('#root').classList.remove('navx')}});
