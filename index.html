@@ -335,7 +335,7 @@ header h1.logo .inm{font-family:var(--fh);font-size:13px;font-weight:800;color:#
 :root:root .gbar .gdd summary{display:flex;align-items:center;padding:0 30px 0 12px;border:1px solid var(--bd)}
 :root:root .gbar>.btn{display:inline-flex;align-items:center;padding:0 14px}
 /* Inmuebles y Personas: todas las tarjetas del mismo alto y ancho */
-.grid.inmgrid{align-items:start}.grid.inmgrid>.card{box-sizing:border-box;margin:0}
+.grid.inmgrid,.grid.tesgrid{align-items:start}.grid.inmgrid>.card{box-sizing:border-box;margin:0}
 .grid.igual{grid-auto-rows:1fr}.grid.igual>.card{height:100%;box-sizing:border-box;margin:0}
 /* Barras de búsqueda y filtros: buscador, desplegables y listas con el mismo color, borde, alto y esquinas */
 :root:root .bar2>input,:root:root .bar2>select,:root:root .bar2 details.dd summary,:root:root .bar2 .gdd summary{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:4px;height:38px;box-sizing:border-box;font-size:14px}
@@ -1410,6 +1410,8 @@ function openDlg(o){dlg=o;const d=$('#dlg');if(DRAW[o.type])DRAW[o.type]();else{
 const TES_EST=['Activo','En sucesión','Ejecutado','Archivado'],TES_CLS={'Activo':'o','En sucesión':'y','Ejecutado':'v','Archivado':''};
 const TES_REL=['Albacea','Familiar','Abogado/a','Escribano/a','Apoderado/a','Otro'];
 const TES_TIPO=['Ológrafo','Por escritura'];
+const TES_COL={'Activo':'#D97706','En sucesión':'#CA8A04','Ejecutado':'#16A34A','Archivado':'#7A8899'};
+const ICO_TES='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></svg>';
 let TES_PV={};   // archivo elegido para la vista previa, por testamento
 const tesB=t=>bd(t.estado||'Activo',TES_CLS[t.estado||'Activo']);
 // El testador vinculado a Personas es la única fuente de sus datos (nombre, DNI, teléfono…): no se copian al testamento.
@@ -1439,15 +1441,20 @@ function vTes(){
   return`<div class="bar2"><input data-flt="tq" placeholder="Buscar en testamentos: testador, referente, inmueble, DNI…" value="${esc(F.tq||'')}" autocomplete="off" style="max-width:380px">
     <select data-flt="tesa" style="max-width:200px">${opts([...anios.map(a=>[a,'Testado en '+a]),['sin','Sin fecha de testamento']],fa,'Todos los años')}</select><select data-flt="test" style="max-width:200px">${opts([...TES_TIPO.map(x=>[x,x]),['sin','Sin tipo']],ft,'Todos los tipos')}</select><select data-flt="tese" style="max-width:220px">${opts(TES_EST,fe,'Todos los estados')}</select>${ed?'<button class="btn" data-act="tesnew">+ Nuevo testamento</button>':''}</div>
   <div class="mut" style="margin-bottom:8px">${S.tes.length} testamento${S.tes.length===1?'':'s'}${alertas?` · <b style="color:var(--rtx)">${alertas} seguimiento${alertas===1?'':'s'} vencido${alertas===1?'':'s'} o por vencer (7 días)</b>`:''}${sinFicha?` · ${sinFicha} inmueble${sinFicha===1?'':'s'} con etiqueta TESTAMENTO todavía sin ficha`:''}</div>
-  <div class="card wrap">${l.length?`<table style="min-width:760px"><tr><th>Fecha del testamento</th><th>Tipo</th><th>Testador</th><th>Inmuebles / bienes</th><th>Estado</th><th>Contacto alternativo</th><th>Próximo seguimiento</th><th>Última novedad</th></tr>
-  ${l.map(t=>{const is=tesInms(t);return`<tr class="row tesrow" data-act="tesopen" data-id="${t.id}"><td style="white-space:nowrap">${t.fecha_testamento?fd(t.fecha_testamento):'<span class="mut">Sin fecha</span>'}</td><td>${t.tipo?esc(t.tipo):'<span class="mut">—</span>'}</td><td><b>${esc(tesNom(t))}</b>${t.testador_fallecimiento?`<div class="mut">Falleció el ${fd(t.testador_fallecimiento)}</div>`:''}</td>
-    <td>${is.length?is.map(p=>esc(p.direccion||'')).join('<br>'):''}${t.direccion?`<div${is.length?' class="mut"':''}>${esc(t.direccion)}</div>`:''}${!is.length&&!t.direccion?'<span class="mut">Sin inmuebles</span>':''}</td><td>${tesB(t)}</td>
-    <td>${t.alt_nombre?`${esc(t.alt_nombre)}${t.alt_relacion?`<div class="mut">${esc(t.alt_relacion)}</div>`:''}`:'<span class="mut">—</span>'}</td><td>${tesAlerta(tesRec(t))}</td><td style="max-width:260px">${ult(t)}</td></tr>`}).join('')}</table>`
-  :`<div class="empty">${S.tes.length?'Ningún testamento coincide con la búsqueda.':'Todavía no hay testamentos cargados.'}</div>`}</div>`;
+  ${l.length?`<div class="grid tesgrid">${l.map(t=>{const is=tesInms(t),e=t.estado||'Activo',col=TES_COL[e]||'#7A8899',bienes=[...is.map(p=>esc(p.direccion||'')),...(t.direccion&&!is.some(p=>nrm(t.direccion).startsWith(nrm(p.direccion).slice(0,8)))?[`<span class="mut">${esc(t.direccion)}</span>`]:[])];
+    return`<div class="card cc ccu tesrow" style="cursor:pointer;--cc:${col};--ccbg:${col}14" data-act="tesopen" data-id="${t.id}"><span class="ccic" title="Testamento">${ICO_TES}</span>
+      <b>${esc(tesNom(t))}</b>
+      <div style="font-size:13px">${t.tipo?esc(t.tipo):'<span class="mut">Sin tipo</span>'}${t.fecha_testamento?' · '+fd(t.fecha_testamento):''}</div>
+      <div style="margin-top:6px">${tesB(t)}${t.testador_fallecimiento||(tesPer(t)||{}).fallecimiento?` <span class="mut">Falleció el ${fd(t.testador_fallecimiento||tesPer(t).fallecimiento)}</span>`:''}</div>
+      <div style="margin-top:8px;font-size:13px">${bienes.length?'🏠 '+bienes.join('<br>🏠 '):'<span class="mut">Sin inmuebles</span>'}</div>
+      ${t.alt_nombre?`<div class="mut" style="margin-top:6px">Contacto: ${esc(t.alt_nombre)}${t.alt_relacion?' ('+esc(t.alt_relacion)+')':''}</div>`:''}
+      ${tesRec(t)?`<div style="margin-top:6px">Seguimiento: ${tesAlerta(tesRec(t))}</div>`:''}
+      ${(t.bitacora||[]).length?`<div class="mut" style="margin-top:6px;font-size:12px">${ult(t)}</div>`:''}</div>`}).join('')}</div>`
+  :`<div class="card empty">${S.tes.length?'Ningún testamento coincide con la búsqueda.':'Todavía no hay testamentos cargados.'}</div>`}`;
 }
 // Buscador del listado: filtra en el momento, sin redibujar
 document.addEventListener('input',e=>{const n=e.target;if(!n||n.dataset.flt!=='tq')return;const q=nrm(n.value).split(/\s+/).filter(Boolean);
-  document.querySelectorAll('#app tr.tesrow').forEach(tr=>{const t=by(S.tes,tr.dataset.id);tr.style.display=!t||q.every(w=>tesTxt(t).includes(w))?'':'none'})});
+  document.querySelectorAll('#app .tesrow').forEach(tr=>{const t=by(S.tes,tr.dataset.id);tr.style.display=!t||q.every(w=>tesTxt(t).includes(w))?'':'none'})});
 function drawTes(){
   const t=by(S.tes,dlg.id),d=$('#dlg');if(!t){d.close();return}
   const c='tes',id=t.id,per=by(S.per,t.testador_persona),is=tesInms(t),adj=t.adjuntos||[],ed=OFI_ED();
@@ -1493,7 +1500,7 @@ async function tesEtq(pid,poner){const p=by(S.prop,pid);if(!p)return;const cur=t
   if(poner&&!cur.includes('TESTAMENTO'))await upd('prop',pid,{etiquetas:[...cur,'TESTAMENTO']});
   if(!poner&&cur.includes('TESTAMENTO')&&!S.tes.some(t=>(t.inmuebles||[]).includes(pid)))await upd('prop',pid,{etiquetas:cur.filter(x=>x!=='TESTAMENTO')})}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^="tes"]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,t=id?by(S.tes,id):null;
-  if(a==='tesopen'){e.preventDefault();F.tq='';const n=document.querySelector('[data-flt="tq"]');if(n){n.value='';document.querySelectorAll('#app tr.tesrow').forEach(tr=>tr.style.display='')}openDlg({type:'tes',id});return}
+  if(a==='tesopen'){e.preventDefault();F.tq='';const n=document.querySelector('[data-flt="tq"]');if(n){n.value='';document.querySelectorAll('#app .tesrow').forEach(tr=>tr.style.display='')}openDlg({type:'tes',id});return}
   if(a==='tesnew'){const x=await w(()=>DB.collection('testamentos').add({estado:'Activo',por:me()||UEMAIL}));if(x)openDlg({type:'tes',id:x.id});return}
   if(!t)return;
   if(a==='teslnk'){const pid=$('#tesprop').dataset.pid;if(!pid)return toast('Elegí un inmueble de la lista.');if((t.inmuebles||[]).includes(pid))return toast('Ese inmueble ya está vinculado.');
