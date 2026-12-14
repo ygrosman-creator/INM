@@ -453,10 +453,10 @@ function pagoTable(l,conPagado){
   return`<div class="wrap"><table style="min-width:560px"><tr><th>Dirección del inmueble</th><th>Proveedor</th><th>Importe total</th>${conPagado?'<th>Pagado</th>':''}<th>Saldo pendiente</th></tr>`+l.map(r=>{const p=by(S.prop,r.prop);return`<tr class="row" data-act="rep" data-id="${r.id}"><td><b>${esc(p?p.direccion:'—')}</b></td><td>${esc(provN(r))}</td><td>${fmt(aprobado(r))}</td>${conPagado?`<td>${fmt(paid(r))}</td>`:''}<td class="${saldo(r)>0?'neg':''}">${fmt(saldo(r))} ${epago(r)==='Pagado de más'?bd('Pagado de más','v'):''}</td></tr>`}).join('')+'</table></div>';
 }
 function kpis(){
-  const m=today().slice(0,7),act=S.prop.filter(p=>!tg(p).includes('VENDIDO')).length,vig=S.con.filter(vigente),ars=sum(vig.filter(c=>c.moneda!=='USD'),c=>c.monto),usd=sum(vig.filter(c=>c.moneda==='USD'),c=>c.monto);
+  const m=today().slice(0,7),act=propAmia().filter(p=>!tg(p).includes('VENDIDO')).length,nTes=S.prop.length-propAmia().length,vig=S.con.filter(vigente),ars=sum(vig.filter(c=>c.moneda!=='USD'),c=>c.monto),usd=sum(vig.filter(c=>c.moneda==='USD'),c=>c.monto);
   const ia=new Set(S.imp.filter(i=>impAmia(i)).map(i=>i.id)),ip=S.ipe.filter(z=>ia.has(z.impuesto)&&String(z.periodo).startsWith(m)&&!z.pagado).length,ra=S.rep.filter(r=>estOf(r)!==ESTADOS[3]).length;
   const k=(v,t,b,s)=>`<div class="card" data-act="tab" data-v="${v}"><span>${t}</span><b>${b}</b><small>${s}</small></div>`;
-  return`<div class="kpis">${k('props','Inmuebles',act,'sin contar los vendidos')}${k('alqs','Alquileres por mes','$ '+fnum(ars),vig.length+' contratos vigentes'+(usd?' · USD '+fnum(usd):''))}${k('imps','Impuestos del mes',ip,'sin pagar en '+MESES[+m.slice(5,7)-1].toLowerCase())}${k('reps','Reparaciones',ra,'abiertas')}</div>`+anillos();
+  return`<div class="kpis">${k('props','Inmuebles',act,'sin contar los vendidos'+(nTes?' ni '+nTes+' por testamento en trámite':''))}${k('alqs','Alquileres por mes','$ '+fnum(ars),vig.length+' contratos vigentes'+(usd?' · USD '+fnum(usd):''))}${k('imps','Impuestos del mes',ip,'sin pagar en '+MESES[+m.slice(5,7)-1].toLowerCase())}${k('reps','Reparaciones',ra,'abiertas')}</div>`+anillos();
 }
 // Anillos de progreso del Tablero
 function anillo(v,tab,titulo,hecho,total,detalle,c1,c2){
@@ -624,8 +624,8 @@ function vProps(){
   const vacio=l.length?'':`<div class="card">${sel.size&&F.tm!=='alguna'?'Ningún inmueble tiene TODAS esas etiquetas a la vez. Probá con la opción “ALGUNA de las etiquetas elegidas”.':'No hay inmuebles con esos filtros.'}</div>`;
   const pers=p=>S.vin.filter(v=>v.inmueble===p.id).map(v=>({v:v.vinculo,n:(by(S.per,v.persona)||{}).nombre})).filter(x=>x.n);
   return`<div class="bar2" style="align-items:center"><input list="dlp" data-flt="pq" placeholder="Buscar por dirección, localidad o número…" value="${esc(F.pq||'')}">${DD('tg','Etiquetas',OPC('etiqueta'),sel,'data-tg')}<select data-flt="tm" style="max-width:300px">${opts([['todas','Que tengan TODAS las etiquetas'],['alguna','Que tengan ALGUNA de las etiquetas']],F.tm||'todas')}</select><label class="chk"><input type="checkbox" data-am="1" ${F.am?'checked':''}> DE AMIA (con título)</label><button class="btn" data-act="new" data-k="prop">+ Nueva propiedad</button></div>
-  <div class="mut" style="margin-bottom:8px">${l.length} de ${S.prop.length} inmuebles</div>
-  <div class="grid inmgrid">${l.map(p=>`<div class="card cc ccu${tg(p).includes('VENDIDO')?' ccv':''}" style="cursor:pointer" data-act="inm" data-id="${p.id}"><span class="ccic" title="${icoInm(p)[1]}">${icoInm(p)[0]}</span><b>${esc(p.direccion)}</b><div style="font-size:13px">${p.localidad?esc(p.localidad):'<span class="mut">Sin localidad</span>'}</div><div class="mut">${esc([p.tipo,p.m2?fnum(p.m2)+' m²':''].filter(Boolean).join(' · '))}</div><div style="margin-top:6px">${tg(p).map(t=>bd(t,t==='VENDIDO'?'u':t==='TESTAMENTO'?'n':'')).join(' ')}${p.de_amia?' '+bd('DE AMIA (con título)','f'):''}</div>${pers(p).length?`<div class="mut" style="margin-top:6px">${pers(p).map(x=>esc((x.v?x.v+': ':'')+x.n)).join('<br>')}</div>`:''}</div>`).join('')}</div>${vacio}`;
+  <div class="mut" style="margin-bottom:8px">${l.length} de ${S.prop.length} inmuebles${(()=>{const n=S.prop.length-propAmia().length;return n?` · ${n} con testamento en trámite (todavía no ${n===1?"es":"son"} de AMIA, no se cuenta${n===1?"":"n"} en los totales)`:""})()}</div>
+  <div class="grid inmgrid">${l.map(p=>`<div class="card cc ccu${tg(p).includes('VENDIDO')?' ccv':''}" style="cursor:pointer" data-act="inm" data-id="${p.id}"><span class="ccic" title="${icoInm(p)[1]}">${icoInm(p)[0]}</span><b>${esc(p.direccion)}</b>${enTes(p)?' '+bd('Testamento en trámite','y'):''}<div style="font-size:13px">${p.localidad?esc(p.localidad):'<span class="mut">Sin localidad</span>'}</div><div class="mut">${esc([p.tipo,p.m2?fnum(p.m2)+' m²':''].filter(Boolean).join(' · '))}</div><div style="margin-top:6px">${tg(p).map(t=>bd(t,t==='VENDIDO'?'u':t==='TESTAMENTO'?'n':'')).join(' ')}${p.de_amia?' '+bd('DE AMIA (con título)','f'):''}</div>${pers(p).length?`<div class="mut" style="margin-top:6px">${pers(p).map(x=>esc((x.v?x.v+': ':'')+x.n)).join('<br>')}</div>`:''}</div>`).join('')}</div>${vacio}`;
 }
 const FTABS=[['datos','Datos'],['personas','Personas'],['docs','Documentos'],['legal','Legal'],['alq','Alquiler'],['imp','Impuestos'],['llaves','Llaves'],['rep','Reparaciones']];
 function drawInm(){
@@ -656,8 +656,8 @@ function fDocs(p){
   return`<div class="bar2" style="margin-top:8px;align-items:center">${ASSETS?`<select id="dtipo">${opts(docTipos())}</select><input type="file" id="dfile" multiple><span class="mut">o arrastrá los archivos a la ficha</span>`:'<span class="mut">Adjuntar requiere permiso de edición.</span>'}<button class="btn s" data-act="adddoc">+ Documento pendiente</button></div>`+(ds.length?`<div class="docs">${ds.map(d=>`<div class="doc" style="max-width:260px">${SE('doc',d.id,'tipo',d.tipo,docTipos(),'')}${SE('doc',d.id,'estado',d.estado||'Disponible',['Disponible','Pendiente'])}${I('doc',d.id,'nombre',d.nombre)}${att(d.archivo)}${!d.archivo&&ASSETS?`<input type="file" data-up="doc" data-id="${d.id}">`:''}<textarea data-c="doc" data-id="${d.id}" data-f="obs" rows="2" placeholder="Notas" class="dnota">${esc(d.obs||'')}</textarea><div class="mut">${fd(d.fecha)}</div>${DEL('doc',d.id)}</div>`).join('')}</div>`:'<div class="empty">Sin documentos ni fotos.</div>');
 }
 function fLegal(p){
-  const ns=S.nov.filter(n=>n.inmueble===p.id).sort(novOrd),ss=S.sep.filter(x=>x.inmueble===p.id);
-  return`<div class="mut" style="margin-top:8px">Última actualización legal: <b>${p.legal_actualizado?new Date(p.legal_actualizado).toLocaleString('es-AR'):'—'}</b> (se completa sola)</div>
+  const ns=S.nov.filter(n=>n.inmueble===p.id).sort(novOrd),ss=S.sep.filter(x=>x.inmueble===p.id),ts=S.tes.filter(t=>(t.inmuebles||[]).includes(p.id));
+  return`${ts.length?`<h2>Testamento</h2>${enTes(p)?'<div class="mut">Todavía no es de AMIA: no se cuenta en los totales hasta que el caso quede Ejecutado.</div>':''}${tesLista(ts)}`:''}<div class="mut" style="margin-top:8px">Última actualización legal: <b>${p.legal_actualizado?new Date(p.legal_actualizado).toLocaleString('es-AR'):'—'}</b> (se completa sola)</div>
   <h2>Situación legal y notas</h2><div class="mut">Cada nota queda en su recuadro, con la fecha del día en que se carga. Arriba, la más nueva.</div><button class="btn" data-act="addnov" style="margin:8px 0">+ Nueva nota</button>
   ${ns.map(n=>`<div class="sub"><div class="r2">${L('Fecha',SUPER()?I('nov',n.id,'fecha',n.fecha,'date'):`<input value="${esc(fd(n.fecha))}" disabled title="La fecha queda fija. Solo la puede cambiar ${SUPER_MAIL}.">`)}${L('Cargó',I('nov',n.id,'por',n.por))}</div>${L('Nota',`<textarea data-c="nov" data-id="${n.id}" data-f="texto" rows="4">${esc(n.texto||'')}</textarea>`)}${SUPER()?`<div class="bar2" style="margin-top:6px">${DEL('nov',n.id)}</div>`:''}</div>`).join('')||'<div class="empty">Todavía no hay notas legales.</div>'}
   <h2>Sepelios</h2><div class="mut">Servicio o beneficio acordado en una donación, testamento u otra situación.</div><button class="btn s" data-act="addsep" style="margin-top:6px">+ Servicio de sepelio</button>${ss.map(x=>`<div class="sub"><div class="r2">${L('Origen (donación, testamento…)',I('sep',x.id,'origen',x.origen))}${L('Servicio acordado',I('sep',x.id,'servicio',x.servicio))}</div>${L('Observaciones',I('sep',x.id,'obs',x.obs))}<div class="bar2" style="margin-top:6px">${DEL('sep',x.id)}</div></div>`).join('')}`;
@@ -727,6 +727,7 @@ function drawPer(){
   <div class="r2">${L('DNI',I('per',x.id,'dni',x.dni))}${L('CUIT',I('per',x.id,'cuit',x.cuit))}${L('Fecha de nacimiento',I('per',x.id,'nacimiento',x.nacimiento,'date'))}${L('Fecha de fallecimiento',I('per',x.id,'fallecimiento',x.fallecimiento,'date'))}</div><div class="r2">${MF('mail','Mail',x)}${MF('tel','Teléfono',x)}</div>${L('Otros datos de contacto',I('per',x.id,'otros',x.otros))}
   <h2>Inmuebles vinculados</h2>${vs.map(v=>{const p=by(S.prop,v.inmueble)||{};return`<div class="sub" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn s" data-act="inm" data-id="${p.id||''}">${esc(pLabel(p)||'—')}</button><div style="min-width:170px;flex:1">${SE('vin',v.id,'vinculo',v.vinculo,OPC('vinculo'),'')}</div>${DEL('vin',v.id,'Quitar')}</div>`}).join('')||'<div class="mut">Sin inmuebles vinculados.</div>'}
   <div class="bar2" style="margin-top:8px;align-items:center">${PS('id="pvprop"','')}<select id="pvtipo">${opts(OPC('vinculo'),'','Vínculo…')}</select><button class="btn s" data-act="vinper">Vincular</button></div>
+  ${(()=>{const ts=S.tes.filter(t=>t.testador_persona===x.id);return ts.length?`<h2>Testamentos</h2>${tesLista(ts)}`:''})()}
   ${(()=>{const cs=S.con.filter(c=>c.inquilino===x.id).sort((a,b)=>(b.inicio||'').localeCompare(a.inicio||''));
     return`<h2>Historial de alquileres${cs.length?` <span class="mut" style="font-size:13px;text-transform:none;letter-spacing:0">· ${cs.length} contrato${cs.length===1?'':'s'} como inquilino</span>`:''}</h2>${cs.length?histAlq(cs,'per'):'<div class="mut">No tiene contratos de alquiler como inquilino.</div>'}`})()}
   <div class="bar2" style="margin-top:12px">${DEL('per',x.id,'Eliminar persona')}</div>`;
@@ -1087,7 +1088,7 @@ function donut(items){
     if(items.filter(z=>z.value).length===1){out+=`<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${PALx()[i%PALx().length]}" stroke-width="${R-r}" data-act="gtag" data-t="${esc(it.tag||'')}" style="cursor:pointer"><title>${esc(it.label)}: ${it.value}</title></circle>`;return}
     const a1=a0+2*Math.PI*it.value/tot,lg=a1-a0>Math.PI?1:0,[x0,y0]=P(R,a0),[x1,y1]=P(R,a1),[x2,y2]=P(r,a1),[x3,y3]=P(r,a0);
     out+=`<path data-act="gtag" data-t="${esc(it.tag||'')}" d="M${x0},${y0} A${R},${R} 0 ${lg} 1 ${x1},${y1} L${x2},${y2} A${r},${r} 0 ${lg} 0 ${x3},${y3}Z" fill="${PALx()[i%PALx().length]}" style="cursor:pointer"><title>${esc(it.label)}: ${it.value}</title></path>`;a0=a1});
-  return`<svg viewBox="0 0 180 180" width="190" height="190">${out}<text x="90" y="88" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">${S.prop.length}</text><text x="90" y="104" text-anchor="middle" font-size="10" fill="currentColor">inmuebles</text></svg>`;
+  return`<svg viewBox="0 0 180 180" width="190" height="190">${out}<text x="90" y="88" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">${propAmia().length}</text><text x="90" y="104" text-anchor="middle" font-size="10" fill="currentColor">inmuebles</text></svg>`;
 }
 function hbar(items,f){
   if(!items.length)return'<div class="empty">Sin datos.</div>';
@@ -1171,9 +1172,9 @@ function dlG(){
 const impAmia=i=>!['INQUILINOS - PROPIETARIOS','EXENTO','NO PAGAR'].includes(i.forma_pago);
 const GAL=['JUDICIALIZADO','USURPADO','USUCAPIÓN'];
 function vGraf(){
-  const cy=new Date().getFullYear(),h=today(),vig=S.con.filter(vigente),y=F.gy||String(cy),cnt=t=>S.prop.filter(p=>tg(p).includes(t)).length;
+  const cy=new Date().getFullYear(),h=today(),vig=S.con.filter(vigente),y=F.gy||String(cy),cnt=t=>propAmia().filter(p=>tg(p).includes(t)).length,nTes=S.prop.length-propAmia().length;
   const ing=cur=>sum(vig.filter(c=>(c.moneda==='USD')===(cur==='USD')),c=>c.monto);
-  const cats=[['ALQUILADO','Alquilados'],['EN ALQUILER','En alquiler'],['A LA VENTA','En venta'],['VENDIDO','Vendidos'],['COMODATO','Comodatos'],['SEDE AMIA','Sedes AMIA'],['TESTAMENTO','Testamentos'],['USUCAPIÓN','Usucapión']];
+  const cats=[['ALQUILADO','Alquilados'],['EN ALQUILER','En alquiler'],['A LA VENTA','En venta'],['VENDIDO','Vendidos'],['COMODATO','Comodatos'],['SEDE AMIA','Sedes AMIA'],['TESTAMENTO','Recibidos por testamento'],['USUCAPIÓN','Usucapión']];
   const lim=new Date();lim.setMonth(lim.getMonth()+3);const l3=lim.toISOString().slice(0,10),por90=S.con.filter(c=>c.fin&&c.fin>=h&&c.fin<=l3).length;
   const top=cur=>vig.filter(c=>(c.moneda==='USD')===(cur==='USD')&&c.monto).sort((a,b)=>b.monto-a.monto).slice(0,8).map(c=>({label:((by(S.prop,c.inmueble)||{}).direccion||'—').slice(0,34),value:+c.monto}));
   const monedaCpa=z=>(by(S.con,z.contrato)||{}).moneda==='USD'?'USD':'ARS';
@@ -1197,8 +1198,8 @@ function vGraf(){
   const gs=k=>'gs'+(GSEL.has(k)?'':' gsoff'),kpi=(b,s)=>`<div class="card kpi"><b>${b}</b><span>${s}</span></div>`;
   const nSel=GSECS.filter(([k])=>GSEL.has(k)).length;
   return`<div class="gbar noprint"><select data-flt="gy" title="Año de los gráficos e informes">${opts(aniosG(),y)}</select><details class="gdd" ${GDD?'open':''}><summary title="Elegí qué secciones imprimir o guardar"><b>${nSel===GSECS.length?'Todo':nSel===1?GSECS.find(([k])=>GSEL.has(k))[1]:nSel?nSel+' secciones':'Nada'}</b></summary><div class="gddm"><label class="chk"><input type="checkbox" data-gsel="*" ${nSel===GSECS.length?'checked':''}> <b>Todo</b></label>${GSECS.map(([k,n])=>`<label class="chk"><input type="checkbox" data-gsel="${k}" ${GSEL.has(k)?'checked':''}> ${n}</label>`).join('')}</div></details><button class="btn s" data-act="print" ${nSel?'':'disabled title="Elegí al menos una sección"'}>Imprimir / PDF</button></div>
-  <div class="card"><h1>Cartera de inmuebles · resumen ejecutivo</h1><div class="mut">Alcance: ${S.prop.length} inmuebles de AMIA. Actualizado al ${fd(h)}.</div></div>
-  <div class="grid ${gs('kpi')}" style="margin-top:10px">${kpi(S.prop.length,'inmuebles en total')}${kpi(cnt('ALQUILADO'),'inmuebles alquilados')}${kpi('$ '+fnum(ing('ARS')),'ingresos estimados por mes (pesos)')}${kpi('USD '+fnum(ing('USD')),'ingresos estimados por mes (dólares)')}${kpi(por90,'contratos que vencen en 3 meses')}${(()=>{const v=S.prop.filter(p=>tg(p).includes('VENDIDO')),a0=+today().slice(0,4);return kpi(v.length,'inmuebles vendidos'+`<small class="kpix">${[a0,a0-1,a0-2].map(a=>`${a}: <b>${v.filter(p=>+anioVenta(p)===a).length}</b>`).join(' · ')}</small>`)})()}</div>
+  <div class="card"><h1>Cartera de inmuebles · resumen ejecutivo</h1><div class="mut">Alcance: ${propAmia().length} inmuebles de AMIA${nTes?` (no se cuenta${nTes===1?"":"n"} ${nTes} con testamento en trámite, que todavía no ${nTes===1?"es":"son"} de AMIA)`:""}. Actualizado al ${fd(h)}.</div></div>
+  <div class="grid ${gs('kpi')}" style="margin-top:10px">${kpi(propAmia().length,'inmuebles en total')}${kpi(cnt('ALQUILADO'),'inmuebles alquilados')}${kpi('$ '+fnum(ing('ARS')),'ingresos estimados por mes (pesos)')}${kpi('USD '+fnum(ing('USD')),'ingresos estimados por mes (dólares)')}${kpi(por90,'contratos que vencen en 3 meses')}${(()=>{const v=S.prop.filter(p=>tg(p).includes('VENDIDO')),a0=+today().slice(0,4);return kpi(v.length,'inmuebles vendidos'+`<small class="kpix">${[a0,a0-1,a0-2].map(a=>`${a}: <b>${v.filter(p=>+anioVenta(p)===a).length}</b>`).join(' · ')}</small>`)})()}</div>
   <div class="${gs('cartera')}"><h2>Estado de la cartera</h2><div class="card" style="display:flex;gap:20px;flex-wrap:wrap;align-items:center">${donut(cats.map(c=>({label:c[1],value:cnt(c[0]),tag:c[0]})))}
    <div class="wrap" style="flex:1;min-width:280px"><table style="min-width:280px"><tr><th>Categoría</th><th>Cantidad</th><th class="noprint">Acción</th></tr>${cats.map((c,i)=>`<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${PALx()[i%PALx().length]};margin-right:6px"></span>${c[1]}</td><td><b>${cnt(c[0])}</b></td><td class="noprint"><button class="btn x" data-act="gtag" data-t="${esc(c[0])}">Ver inmuebles</button></td></tr>`).join('')}</table></div></div>
   <div class="mut">Un inmueble puede tener varias etiquetas, por eso la suma puede superar el total. Tocá un sector del gráfico para ver esos inmuebles.</div></div>
@@ -1408,31 +1409,39 @@ function openDlg(o){dlg=o;const d=$('#dlg');if(DRAW[o.type])DRAW[o.type]();else{
    con recordatorios. Al vincular un inmueble se le pone la etiqueta TESTAMENTO (la que usan los Informes consolidados). */
 const TES_EST=['Activo','En sucesión','Ejecutado','Archivado'],TES_CLS={'Activo':'o','En sucesión':'y','Ejecutado':'v','Archivado':''};
 const TES_REL=['Albacea','Familiar','Abogado/a','Escribano/a','Apoderado/a','Otro'];
+const TES_TIPO=['Ológrafo','Por escritura'];
 let TES_PV={};   // archivo elegido para la vista previa, por testamento
 const tesB=t=>bd(t.estado||'Activo',TES_CLS[t.estado||'Activo']);
-const tesNom=t=>t.testador_nombre||(by(S.per,t.testador_persona)||{}).nombre||'(sin nombre)';
+// El testador vinculado a Personas es la única fuente de sus datos (nombre, DNI, teléfono…): no se copian al testamento.
+const tesPer=t=>by(S.per,t.testador_persona);
+const tesNom=t=>(tesPer(t)||{}).nombre||t.testador_nombre||'(sin nombre)';
 const tesInms=t=>(t.inmuebles||[]).map(id=>by(S.prop,id)).filter(Boolean);
-const tesTxt=t=>nrm([fd(t.fecha_testamento),tesNom(t),t.testador_dni,t.testador_mail,t.testador_tel,t.alt_nombre,t.alt_relacion,t.alt_tel,t.alt_mail,t.escribania,t.notas,t.estado,...tesInms(t).map(pLabel),...(t.bitacora||[]).map(b=>b.t)].join(' '));
+const tesTxt=t=>{const p=tesPer(t)||{};return nrm([fd(t.fecha_testamento),t.tipo,tesNom(t),p.dni,p.mail,p.telefono,t.testador_dni,t.testador_mail,t.testador_tel,t.alt_nombre,t.alt_relacion,t.alt_tel,t.alt_mail,t.escribania,t.direccion,t.notas,t.estado,...tesInms(t).map(pLabel),...(t.bitacora||[]).map(b=>b.t)].join(' '))};
+// Inmueble con testamento en trámite: todavía no es de AMIA, no cuenta en los totales
+const enTes=p=>tg(p).includes('TESTAMENTO')&&!S.tes.some(t=>t.estado==='Ejecutado'&&(t.inmuebles||[]).includes(p.id));
+const propAmia=()=>S.prop.filter(p=>!enTes(p));
+// Lista compacta de testamentos (para la ficha de la persona y la del inmueble)
+const tesLista=l=>l.length?l.map(t=>`<div class="sub" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn s" data-act="tesopen" data-id="${t.id}">Testamento de ${esc(tesNom(t))}</button>${t.tipo?`<span class="mut">${esc(t.tipo)}</span>`:''}${tesB(t)}${t.fecha_testamento?`<span class="mut">${fd(t.fecha_testamento)}</span>`:''}</div>`).join(''):'';
 // Próximo recordatorio pendiente (el más cercano) y cómo avisarlo
 const tesRec=t=>(t.bitacora||[]).filter(b=>b.rec&&!b.hecho).map(b=>b.rec).sort()[0]||null;
 const tesDias=d=>Math.round((Date.parse(d)-Date.parse(today()))/864e5);
 function tesAlerta(d){if(!d)return'<span class="mut">—</span>';const n=tesDias(d);
   return n<0?bd('Vencido · '+fd(d),'r'):n===0?bd('Hoy','r'):n<=7?bd(`En ${n} día${n===1?'':'s'} · ${fd(d)}`,'y'):`<span class="mut">${fd(d)}</span>`}
 function vTes(){
-  const ed=OFI_ED(),q=nrm(F.tq||'').split(/\s+/).filter(Boolean),fe=F.tese||'',fa=F.tesa||'',anio=t=>String(t.fecha_testamento||'').slice(0,4);
+  const ed=OFI_ED(),q=nrm(F.tq||'').split(/\s+/).filter(Boolean),fe=F.tese||'',fa=F.tesa||'',ft=F.test||'',anio=t=>String(t.fecha_testamento||'').slice(0,4);
   const anios=[...new Set(S.tes.map(anio).filter(Boolean))].sort().reverse();
   // Orden cronológico por fecha del testamento (los que no tienen fecha, al final)
-  const l=S.tes.filter(t=>(!fe||(t.estado||'Activo')===fe)&&(!fa||(fa==='sin'?!anio(t):anio(t)===fa))&&q.every(w=>tesTxt(t).includes(w)))
+  const l=S.tes.filter(t=>(!fe||(t.estado||'Activo')===fe)&&(!ft||(ft==='sin'?!t.tipo:t.tipo===ft))&&(!fa||(fa==='sin'?!anio(t):anio(t)===fa))&&q.every(w=>tesTxt(t).includes(w)))
     .sort((a,b)=>String(a.fecha_testamento||'9999').localeCompare(String(b.fecha_testamento||'9999'))||tesNom(a).localeCompare(tesNom(b),'es'));
   const alertas=S.tes.filter(t=>{const r=tesRec(t);return r&&tesDias(r)<=7}).length;
   const sinFicha=S.prop.filter(p=>tg(p).includes('TESTAMENTO')&&!S.tes.some(t=>(t.inmuebles||[]).includes(p.id))).length;
   const ult=t=>{const b=(t.bitacora||[]).slice(-1)[0];return b?`<span class="mut">${fd(String(b.f).slice(0,10))}</span> ${esc(String(b.t||'').slice(0,70))}${String(b.t||'').length>70?'…':''}`:'<span class="mut">—</span>'};
   return`<div class="bar2"><input data-flt="tq" placeholder="Buscar en testamentos: testador, referente, inmueble, DNI…" value="${esc(F.tq||'')}" autocomplete="off" style="max-width:380px">
-    <select data-flt="tesa" style="max-width:200px">${opts([...anios.map(a=>[a,'Testado en '+a]),['sin','Sin fecha de testamento']],fa,'Todos los años')}</select><select data-flt="tese" style="max-width:220px">${opts(TES_EST,fe,'Todos los estados')}</select>${ed?'<button class="btn" data-act="tesnew">+ Nuevo testamento</button>':''}</div>
+    <select data-flt="tesa" style="max-width:200px">${opts([...anios.map(a=>[a,'Testado en '+a]),['sin','Sin fecha de testamento']],fa,'Todos los años')}</select><select data-flt="test" style="max-width:200px">${opts([...TES_TIPO.map(x=>[x,x]),['sin','Sin tipo']],ft,'Todos los tipos')}</select><select data-flt="tese" style="max-width:220px">${opts(TES_EST,fe,'Todos los estados')}</select>${ed?'<button class="btn" data-act="tesnew">+ Nuevo testamento</button>':''}</div>
   <div class="mut" style="margin-bottom:8px">${S.tes.length} testamento${S.tes.length===1?'':'s'}${alertas?` · <b style="color:var(--rtx)">${alertas} seguimiento${alertas===1?'':'s'} vencido${alertas===1?'':'s'} o por vencer (7 días)</b>`:''}${sinFicha?` · ${sinFicha} inmueble${sinFicha===1?'':'s'} con etiqueta TESTAMENTO todavía sin ficha`:''}</div>
-  <div class="card wrap">${l.length?`<table style="min-width:760px"><tr><th>Fecha del testamento</th><th>Testador</th><th>Inmuebles</th><th>Estado</th><th>Contacto alternativo</th><th>Próximo seguimiento</th><th>Última novedad</th></tr>
-  ${l.map(t=>{const is=tesInms(t);return`<tr class="row tesrow" data-act="tesopen" data-id="${t.id}"><td style="white-space:nowrap">${t.fecha_testamento?fd(t.fecha_testamento):'<span class="mut">Sin fecha</span>'}</td><td><b>${esc(tesNom(t))}</b>${t.testador_fallecimiento?`<div class="mut">Falleció el ${fd(t.testador_fallecimiento)}</div>`:''}</td>
-    <td>${is.length?is.map(p=>esc(p.direccion||'')).join('<br>'):'<span class="mut">Sin inmuebles</span>'}</td><td>${tesB(t)}</td>
+  <div class="card wrap">${l.length?`<table style="min-width:760px"><tr><th>Fecha del testamento</th><th>Tipo</th><th>Testador</th><th>Inmuebles / bienes</th><th>Estado</th><th>Contacto alternativo</th><th>Próximo seguimiento</th><th>Última novedad</th></tr>
+  ${l.map(t=>{const is=tesInms(t);return`<tr class="row tesrow" data-act="tesopen" data-id="${t.id}"><td style="white-space:nowrap">${t.fecha_testamento?fd(t.fecha_testamento):'<span class="mut">Sin fecha</span>'}</td><td>${t.tipo?esc(t.tipo):'<span class="mut">—</span>'}</td><td><b>${esc(tesNom(t))}</b>${t.testador_fallecimiento?`<div class="mut">Falleció el ${fd(t.testador_fallecimiento)}</div>`:''}</td>
+    <td>${is.length?is.map(p=>esc(p.direccion||'')).join('<br>'):''}${t.direccion?`<div${is.length?' class="mut"':''}>${esc(t.direccion)}</div>`:''}${!is.length&&!t.direccion?'<span class="mut">Sin inmuebles</span>':''}</td><td>${tesB(t)}</td>
     <td>${t.alt_nombre?`${esc(t.alt_nombre)}${t.alt_relacion?`<div class="mut">${esc(t.alt_relacion)}</div>`:''}`:'<span class="mut">—</span>'}</td><td>${tesAlerta(tesRec(t))}</td><td style="max-width:260px">${ult(t)}</td></tr>`}).join('')}</table>`
   :`<div class="empty">${S.tes.length?'Ningún testamento coincide con la búsqueda.':'Todavía no hay testamentos cargados.'}</div>`}</div>`;
 }
@@ -1445,21 +1454,27 @@ function drawTes(){
   const pvi=Math.min(TES_PV[id]??adj.findIndex(ofiPrevOk),adj.length-1),pa=pvi>=0?adj[pvi]:null;
   const bit=[...(t.bitacora||[])].reverse();
   d.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><div class="mut" style="font-size:11px;text-transform:uppercase;letter-spacing:.08em">Testamento</div><h2 style="margin:0">${esc(tesNom(t))}</h2></div><button class="btn x" data-act="close">✕</button></div>
-  <div class="r2" style="margin-top:8px">${L('Estado del caso',SE(c,id,'estado',t.estado||'Activo',TES_EST))}${L('Fecha del testamento',I(c,id,'fecha_testamento',t.fecha_testamento,'date'))}${L('Escribanía / registro / protocolo',I(c,id,'escribania',t.escribania))}</div>
+  <div class="r2" style="margin-top:8px">${L('Tipo de testamento',SE(c,id,'tipo',t.tipo||'',TES_TIPO,'Elegí…'))}${L('Estado del caso',SE(c,id,'estado',t.estado||'Activo',TES_EST))}${L('Fecha del testamento',I(c,id,'fecha_testamento',t.fecha_testamento,'date'))}${L('Escribanía / registro / protocolo',I(c,id,'escribania',t.escribania))}</div>
   <div class="tesgrid">
     <div class="card"><div class="ofisecT">Testador</div>
       <label>Vincular con Personas</label><div style="display:flex;gap:6px;align-items:center">${PP(`data-tesper="${id}"`,t.testador_persona,'Buscar en Personas (opcional)…')}${per?`<button class="btn x" data-act="perd" data-id="${per.id}">Ver persona</button>`:ed?`<button class="btn x" data-act="tesmkper" data-id="${id}" title="Crea la persona con estos datos">+ Crear en Personas</button>`:''}</div>
+      ${per?`<div class="mut" style="margin:6px 0">Los datos del testador están en su ficha de Personas (un solo lugar): lo que cambies acá se actualiza allá.</div>
+      ${L('Nombre completo',I('per',per.id,'nombre',per.nombre))}
+      <div class="r2">${L('DNI / identificación',I('per',per.id,'dni',per.dni))}${L('Fecha de nacimiento',I('per',per.id,'nacimiento',per.nacimiento,'date'))}${L('Fecha de fallecimiento',I('per',per.id,'fallecimiento',per.fallecimiento,'date'))}</div>
+      <div class="r2">${MF('tel','Teléfono',per)}${MF('mail','Correo electrónico',per)}</div>`:`
       ${L('Nombre completo',I(c,id,'testador_nombre',t.testador_nombre))}
       <div class="r2">${L('DNI / identificación',I(c,id,'testador_dni',t.testador_dni))}${L('Fecha de nacimiento',I(c,id,'testador_nacimiento',t.testador_nacimiento,'date'))}${L('Fecha de fallecimiento',I(c,id,'testador_fallecimiento',t.testador_fallecimiento,'date'))}</div>
-      <div class="r2">${L('Teléfono',I(c,id,'testador_tel',t.testador_tel,'tel'))}${L('Correo electrónico',I(c,id,'testador_mail',t.testador_mail,'email'))}</div></div>
+      <div class="r2">${L('Teléfono',I(c,id,'testador_tel',t.testador_tel,'tel'))}${L('Correo electrónico',I(c,id,'testador_mail',t.testador_mail,'email'))}</div>`}
+</div>
     <div class="card"><div class="ofisecT">Contacto alternativo / referente</div>
       ${L('Nombre completo',I(c,id,'alt_nombre',t.alt_nombre))}
       ${L('Vínculo o relación',`<input data-c="${c}" data-id="${id}" data-f="alt_relacion" list="tesrel" value="${esc(t.alt_relacion||'')}" placeholder="Albacea, familiar, abogado…"><datalist id="tesrel">${TES_REL.map(x=>`<option value="${x}">`).join('')}</datalist>`)}
       <div class="r2">${L('Teléfono',I(c,id,'alt_tel',t.alt_tel,'tel'))}${L('Correo electrónico',I(c,id,'alt_mail',t.alt_mail,'email'))}</div></div>
   </div>
-  <h2>Inmuebles vinculados</h2>
+  <h2>Bienes del testamento</h2>
+  ${L('Dirección del bien según el testamento',I(c,id,'direccion',t.direccion,'text','placeholder="Como figura en el testamento, aunque no esté cargado como inmueble"'))}
   ${is.map(p=>`<div class="sub" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn s" data-act="inm" data-id="${p.id}">${esc(pLabel(p))}</button><span class="mut">${tg(p).includes('TESTAMENTO')?'Etiqueta TESTAMENTO ✓':''}</span>${ed?`<button class="btn x" data-act="tesunl" data-id="${id}" data-p="${p.id}" style="margin-left:auto">Quitar</button>`:''}</div>`).join('')||'<div class="mut">Sin inmuebles vinculados.</div>'}
-  ${ed?`<div class="bar2" style="margin-top:8px;align-items:center">${PS('id="tesprop"','')}<button class="btn s" data-act="teslnk" data-id="${id}">Vincular inmueble</button></div><div class="mut">Al vincularlo se le pone la etiqueta TESTAMENTO, así aparece en los Informes consolidados.</div>`:''}
+  ${ed?`<div class="bar2" style="margin-top:8px;align-items:center">${PS('id="tesprop"','')}<button class="btn s" data-act="teslnk" data-id="${id}">Vincular inmueble</button></div><div class="mut">Al vincularlo se le pone la etiqueta TESTAMENTO. Mientras el caso no esté <b>Ejecutado</b>, ese inmueble no se cuenta en los totales (todavía no es de AMIA).</div>`:''}
   <h2>Documentación</h2>
   <div class="card">${adj.length?`<table class="zebra" style="min-width:0"><tr><th>Archivo</th><th>Subido</th><th></th></tr>${adj.map((a,i)=>`<tr${i===pvi?' class="tessel"':''}><td>📎 ${att(a)}</td><td class="mut" style="white-space:nowrap">${fd(a.fecha)}</td><td style="white-space:nowrap;text-align:right">${ofiPrevOk(a)?`<button class="btn x" data-act="tespv" data-id="${id}" data-i="${i}">${i===pvi?'Viendo':'Ver'}</button>`:''} <a class="btn x" href="#" data-sign="${esc(a.url)}">Descargar</a> ${ed?`<button class="btn x" data-act="tesdeladj" data-id="${id}" data-i="${i}">${ARM==='tesadj'+id+i?'¿Seguro?':'✕'}</button>`:''}</td></tr>`).join('')}</table>`:'<div class="mut">Todavía no hay archivos.</div>'}
   ${ed&&ASSETS?`<div class="bar2" style="margin-top:8px"><input type="file" data-tesup="${id}" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,image/*,application/pdf"><span class="mut">PDF, JPG, PNG o Word: copia del testamento, partida de defunción, declaratoria…</span></div>`:''}
@@ -1577,7 +1592,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='print')window.print();
   else if(a==='undo')doUndo();
   else if(a==='up'){const d=$('#dlg');if(d.open)d.scrollTo({top:0,behavior:'smooth'});else window.scrollTo({top:0,behavior:'smooth'})}
-  else if(a==='addmm'){F.pex=F.pex||{};F.pex[t.dataset.k]=(F.pex[t.dataset.k]||0)+1;if(dlg&&dlg.type==='per')drawPer(),dupBtn()}
+  else if(a==='addmm'){F.pex=F.pex||{};F.pex[t.dataset.k]=(F.pex[t.dataset.k]||0)+1;if(dlg&&dlg.type==='per')drawPer(),dupBtn();else if(dlg&&dlg.type==='tes')redrawDlg()}
   else if(a==='infalq'){INF.tg=new Set(['ALQUILADO']);INF.tm='todas';INF.g=new Set(['alquiler']);INF.sub=false;INF.av='';INF.ai='';INF.q='alq';view='inf';render();scrollTo(0,0)}
   else if(a==='infvend'){INF.tg=new Set(['VENDIDO']);INF.tm='todas';INF.g=new Set(['venta']);INF.sub=true;INF.av='';INF.q='vend';view='inf';render();scrollTo(0,0)}
   else if(a==='infusu'){INF.tg=new Set(['USUCAPIÓN']);INF.tm='todas';INF.g=new Set(['usucapion']);INF.sub=false;INF.av='';INF.ai='';INF.q='usu';view='inf';render();scrollTo(0,0)}
@@ -1858,6 +1873,7 @@ function cmdDraw(){
     S.per.filter(x=>qm([x.nombre,x.apellido,x.dni,x.cuit,x.mail].join(' '),q)).slice(0,6).forEach(x=>add('Personas',esc(x.nombre||'(sin nombre)'),`data-act="perd" data-id="${x.id}"`,esc(x.dni||x.cuit||'')));
     S.con.filter(c=>qm((by(S.per,c.inquilino)||{}).nombre,q)).slice(0,6).forEach(c=>add('Alquileres',esc((by(S.per,c.inquilino)||{}).nombre||''),`data-act="inm" data-id="${c.inmueble}" data-t="alq"`,esc(pd(c.inmueble))));
     S.rep.filter(r=>qm([r.titulo,r.numero,pd(r.prop)].join(' '),q)).slice(0,6).forEach(r=>add('Reparaciones',esc(r.titulo||'Sin título'),`data-act="rep" data-id="${r.id}"`,esc(pd(r.prop))));
+    S.tes.filter(t=>qm(tesTxt(t),q)).slice(0,6).forEach(t=>add('Testamentos',esc(tesNom(t)),`data-act="tesopen" data-id="${t.id}"`,esc([t.tipo,t.direccion||tesInms(t).map(p=>p.direccion).join(', ')].filter(Boolean).join(' · '))));
     S.prov.filter(v=>qm([v.nombre,v.rubro,v.cuit].join(' '),q)).slice(0,5).forEach(v=>add('Proveedores',esc(v.nombre||''),`data-act="edit" data-k="prov" data-id="${v.id}"`,esc(v.rubro||'')));
   }
   CMD.i=0;let g='';
