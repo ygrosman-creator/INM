@@ -367,7 +367,7 @@ header h1.logo .inm{font-family:var(--fh);font-size:13px;font-weight:800;color:#
 .cdq.preg{border:2px solid var(--amag,#D60270)}.cdq.si{border-style:solid;border-color:var(--ok);background:var(--okbg)}.cdq.cerr{border-style:solid;background:var(--head)}
 .ofic.cdcerr{border-left-color:#9AA4AE;opacity:.85}
 .cdtipo{display:flex;gap:18px;flex-wrap:wrap;margin:2px 0 8px}.cdtipo label{display:flex;align-items:center;gap:6px;cursor:pointer}.cdtipo input{width:auto}
-.ofisrch{position:relative;flex:1 1 320px;min-width:0}.ofisrch input{width:100%}:root:root:root .cdbar{align-items:center}:root:root:root .cdbar>[data-act="cdq0"]{height:36px;width:36px;min-width:0;flex:0 0 auto;padding:0;box-sizing:border-box}:root:root:root .cdbar>.ofisrch{flex:0 1 558px;max-width:558px}:root:root:root .cdbar>[data-act="cdnew"]{margin-left:auto;height:36px;box-sizing:border-box;display:inline-flex;align-items:center;padding-top:0;padding-bottom:0}
+.ofisrch{position:relative;flex:1 1 320px;min-width:0}.ofisrch input{width:100%}:root:root:root .resbar{align-items:center;justify-content:flex-start}:root:root:root .resbar>input{flex:0 1 400px;max-width:400px;min-width:0}:root:root:root .resbar>select{flex:0 0 auto;width:auto;min-width:0;max-width:none}:root:root:root tr.restot th{font-size:17px;font-weight:700;color:var(--ac);background:var(--acbg,var(--head));border-top:2px solid var(--ac);text-transform:none;letter-spacing:0}:root:root:root .cdbar{align-items:center}:root:root:root .cdbar>[data-act="cdq0"]{height:36px;width:36px;min-width:0;flex:0 0 auto;padding:0;box-sizing:border-box}:root:root:root .cdbar>.ofisrch{flex:0 1 558px;max-width:558px}:root:root:root .cdbar>[data-act="cdnew"]{margin-left:auto;height:36px;box-sizing:border-box;display:inline-flex;align-items:center;padding-top:0;padding-bottom:0}
 .ofisug{position:absolute;z-index:15;left:0;right:0;top:calc(100% + 2px);background:var(--card);border:1px solid var(--bd);border-radius:6px;box-shadow:0 10px 28px rgba(4,60,145,.16);max-height:340px;overflow:auto;padding:4px}
 .ofisrch:not(:focus-within) .ofisug,.ofisug:empty{display:none}
 .ofisi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:none;border:0;border-radius:4px;padding:7px 10px;cursor:pointer;font:inherit;color:var(--tx)}
@@ -1229,40 +1229,50 @@ function vProvs(){
 const agg=(k,p)=>{const ok=id=>{const r=by(S.rep,id);return r&&(!p||r.prop===p)&&!vendido(r.prop)};return[sum(S.pre.filter(x=>ok(x.rep)&&(x.fecha||'').startsWith(k)),x=>x.monto),sum(S.pre.filter(x=>x.estado==='Aprobado'&&ok(x.rep)&&(x.fechaAprob||'').startsWith(k)),x=>x.monto),sum(S.pag.filter(x=>ok(x.rep)&&(x.fecha||'').startsWith(k)),x=>x.monto)]};
 const num=x=>{x=String(x).replace(/[^\d,.\-]/g,'');if(x.includes(','))x=x.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(x))x=x.replace(/\./g,'');return+x||0};
 const OPS=[['mes','Por mes'],['inmueble','Por inmueble'],['tipo','Por tipo de arreglo'],['proveedor','Por proveedor']];let SEL=new Set(),PREV=null;
-function report(tipo){
+// Meses que ya pasaron del año elegido (el año en curso, hasta el mes actual)
+const mesesHasta=y=>{const h=today(),cy=+h.slice(0,4);return +y<cy?12:+y>cy?0:+h.slice(5,7)};
+// Informe del Resumen económico: si se eligen varias opciones salen juntas en una sola planilla (agrupada por todas ellas)
+function report(sel){
   const y=F.y||String(new Date().getFullYear()),p=F.rp,reps=S.rep.filter(r=>(!p||r.prop===p)&&!vendido(r.prop)&&(r.fechaSol||'').startsWith(y));
   const pn=r=>{const x=by(S.prop,r.prop);return x?x.direccion:'Sin inmueble'},pv=r=>{const v=provN(r);return v==='—'?'Sin proveedor':v},pr=r=>sum(pres(r),x=>x.monto);
-  let res,det;
-  if(tipo==='mes'){
-    res=MESES.map((m,i)=>{const a=agg(y+'-'+String(i+1).padStart(2,'0'),p);return{Mes:m,Presupuestado:a[0],Aprobado:a[1],Pagado:a[2]}});
-    det=S.pag.filter(x=>(x.fecha||'').startsWith(y)&&(()=>{const r=by(S.rep,x.rep);return r&&(!p||r.prop===p)&&!vendido(r.prop)})()).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')).map(x=>{const r=by(S.rep,x.rep),v=by(S.prov,x.prov);return{Fecha:x.fecha,Reparación:r.titulo||'',Inmueble:pn(r),Localidad:locP(r.prop),Proveedor:v?v.nombre:'',Importe:x.monto,Medio:x.medio,Factura:x.factura||''}});
+  const LAB={inmueble:'Inmueble',tipo:'Tipo de arreglo',proveedor:'Proveedor'},KEY={inmueble:pn,tipo:r=>r.categoria||'Sin categoría',proveedor:pv};
+  const dims=sel.filter(k=>k!=='mes'),cmp=(a,b)=>{for(const d of dims){const c=String(a[LAB[d]]).localeCompare(String(b[LAB[d]]));if(c)return c}return 0};
+  let res,det;const g={};
+  if(sel.includes('mes')){
+    const last=mesesHasta(y),ok=r=>r&&(!p||r.prop===p)&&!vendido(r.prop),ev=[];
+    S.pre.forEach(x=>{const r=by(S.rep,x.rep);if(!ok(r))return;if((x.fecha||'').startsWith(y))ev.push([r,x.fecha,'Presupuestado',x.monto]);if(x.estado==='Aprobado'&&(x.fechaAprob||'').startsWith(y))ev.push([r,x.fechaAprob,'Aprobado',x.monto])});
+    S.pag.forEach(x=>{const r=by(S.rep,x.rep);if(ok(r)&&(x.fecha||'').startsWith(y))ev.push([r,x.fecha,'Pagado',x.monto])});
+    const fila=(m,r)=>{const k=[m,...dims.map(d=>KEY[d](r))].join('|');return g[k]=g[k]||Object.assign({_m:m,Mes:MESES[m-1]},...dims.map(d=>({[LAB[d]]:KEY[d](r)})),{Presupuestado:0,Aprobado:0,Pagado:0})};
+    if(!dims.length)for(let m=1;m<=last;m++)fila(m,{});
+    ev.forEach(([r,f,c,v])=>{const m=+String(f).slice(5,7);if(m>=1&&m<=last)fila(m,r)[c]+=+v||0});
+    res=Object.values(g).sort((a,b)=>b._m-a._m||cmp(a,b));res.forEach(o=>delete o._m);
+    det=S.pag.filter(x=>(x.fecha||'').startsWith(y)&&+String(x.fecha).slice(5,7)<=last&&ok(by(S.rep,x.rep))).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')).map(x=>{const r=by(S.rep,x.rep),v=by(S.prov,x.prov);return{Fecha:x.fecha,Reparación:r.titulo||'',Inmueble:pn(r),Localidad:locP(r.prop),Proveedor:v?v.nombre:'',Importe:x.monto,Medio:x.medio,Factura:x.factura||''}});
   }else{
-    const lab={inmueble:'Inmueble',tipo:'Tipo de arreglo',proveedor:'Proveedor'}[tipo],key={inmueble:pn,tipo:r=>r.categoria||'Sin categoría',proveedor:pv}[tipo],g={};
-    reps.forEach(r=>{const k=key(r);const o=g[k]=g[k]||{[lab]:k,Reparaciones:0,Presupuestado:0,Aprobado:0,Pagado:0,Saldo:0};o.Reparaciones++;o.Presupuestado+=pr(r);o.Aprobado+=aprobado(r);o.Pagado+=paid(r);o.Saldo+=saldo(r)});
-    res=Object.values(g).sort((a,b)=>String(a[lab]).localeCompare(String(b[lab])));
+    reps.forEach(r=>{const k=dims.map(d=>KEY[d](r)).join('|');const o=g[k]=g[k]||Object.assign({},...dims.map(d=>({[LAB[d]]:KEY[d](r)})),{Reparaciones:0,Presupuestado:0,Aprobado:0,Pagado:0,Saldo:0});o.Reparaciones++;o.Presupuestado+=pr(r);o.Aprobado+=aprobado(r);o.Pagado+=paid(r);o.Saldo+=saldo(r)});
+    res=Object.values(g).sort(cmp);
     det=reps.map(r=>({'Fecha solicitud':r.fechaSol||'',Reparación:r.titulo||'',Inmueble:pn(r),Localidad:locP(r.prop),Categoría:r.categoria||'',Proveedor:pv(r),Estado:estOf(r),Prioridad:r.prioridad,Presupuestado:pr(r),Aprobado:aprobado(r),Pagado:paid(r),Saldo:saldo(r),'Estado de pago':epago(r)}));
   }
   if(!res.length)return null;
-  const k0=Object.keys(res[0])[0],tot={[k0]:'TOTAL'};Object.keys(res[0]).slice(1).forEach(c=>tot[c]=sum(res,x=>x[c]));res.push(tot);
-  return{label:OPS.find(o=>o[0]===tipo)[1],res,det};
+  const ks=Object.keys(res[0]),nd=(sel.includes('mes')?1:0)+dims.length,tot={};ks.forEach((c,i)=>tot[c]=i===0?'TOTAL':i<nd?'':sum(res,x=>x[c]));res.push(tot);
+  return{label:OPS.filter(o=>sel.includes(o[0])).map(o=>o[1]).join(' + '),res,det};
 }
 function dl(){
   if(!window.XLSX)return toast('No se pudo cargar el generador de Excel. Revisá la conexión o el bloqueador.');
   if(!PREV||!PREV.length)return;
   const wb=XLSX.utils.book_new(),y=F.y||String(new Date().getFullYear()),sh=(d,n)=>{const w=XLSX.utils.json_to_sheet(d.length?d:[{'Sin datos':''}]);w['!cols']=Object.keys(d[0]||{a:1}).map(c=>({wch:Math.max(14,c.length+2)}));XLSX.utils.book_append_sheet(wb,w,n.slice(0,31))};
-  PREV.forEach(p=>{const n=p.label.replace('Por ','');sh(p.res,'Resumen '+n);sh(p.det,'Detalle '+n)});
+  PREV.forEach(p=>{sh(p.res,'Resumen');sh(p.det,'Detalle')});
   XLSX.writeFile(wb,`informe-${y}.xlsx`);
 }
 const locP=id=>(by(S.prop,id)||{}).localidad||'';
 const tbl=d=>{const k=Object.keys(d[0]);return`<div class="wrap"><table style="min-width:520px"><tr>${k.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${d.map(r=>`<tr${/^Subtotal /.test(String(r[k[0]]??''))?' class="tsubt"':/^TOTAL/.test(String(r[k[0]]??''))?' class="ttott"':''}>${k.map(x=>`<td>${typeof r[x]==='number'?(/año/i.test(x)?String(r[x]):/importe|alquiler|saldo|pagad|aprobad|presupuest|total|valor|monto/i.test(x)?fmt(r[x]):fnum(r[x])):esc(r[x]??'')}</td>`).join('')}</tr>`).join('')}</table></div>`};
 function vRes(){
   const cy=new Date().getFullYear(),y=F.y||String(cy),th='<tr><th></th><th>Presupuestado</th><th>Aprobado</th><th>Pagado</th></tr>',row=(n,a)=>`<tr><td>${esc(n)}</td>${a.map(x=>`<td>${fmt(x)}</td>`).join('')}</tr>`;
-  const ms=MESES.map((m,i)=>[m,agg(y+'-'+String(i+1).padStart(2,'0'),F.rp)]),tot=[0,1,2].map(i=>sum(ms,m=>m[1][i]));
-  const panel=`<div class="card" style="margin-bottom:12px"><b class="ttl noprint">Informes en Excel</b><div class="mut noprint" style="margin:4px 0 8px">Elegí uno o varios, mirá la vista previa y descargá un solo archivo (usa el año e inmueble de arriba). Para un informe que cruce inmuebles, alquileres, impuestos y reparaciones, usá la solapa <a href="#" data-act="tab" data-v="inf">Informes</a>.</div>${OPS.map(([k,l])=>`<label class="chk"><input type="checkbox" data-chk="${k}" ${SEL.has(k)?'checked':''}> ${l}</label>`).join('')}<div class="bar2 noprint" style="margin-top:6px"><button class="btn" data-act="prev">Vista previa</button>${PREV&&PREV.length?'<button class="btn s" data-act="dl">Descargar Excel</button><button class="btn s" data-act="printcard" data-title="Resumen económico">Imprimir</button>':''}</div>
-  ${PREV?(PREV.length?PREV.map(p=>`<h2>${p.label}</h2>${tbl(p.res)}<div class="mut noprint">El Excel incluye además una hoja de detalle con ${p.det.length} renglones.</div>`).join(''):'<div class="empty">No hay datos para ese año.</div>'):''}</div>`;
-  return`<div class="bar2"><select data-flt="y">${opts([cy-2,cy-1,cy,cy+1].map(String),y)}</select>${PS('data-flt="rp"',F.rp,'Filtrar por inmueble…')}</div>${panel}
-  <div class="card wrap"><table>${th}${ms.map(m=>row(m[0],m[1])).join('')}<tr><th>Total ${y}</th>${tot.map(x=>`<th>${fmt(x)}</th>`).join('')}</tr></table></div>
-  <h2>Por inmueble en ${y}</h2><div class="card wrap"><table>${(()=>{const pr=propAct().map(p=>[p,agg(y,p.id)]).filter(([,a])=>a.some(v=>+v)).sort((a,b)=>String(a[0].direccion).localeCompare(String(b[0].direccion)));return pr.length?th+pr.map(([p,a])=>row(p.direccion,a)).join(''):`<tr><td class="empty">Ningún inmueble tuvo reparaciones con importes en ${y}.</td></tr>`})()}</table></div><div class="mut">Presupuestado = por fecha del presupuesto; aprobado = por fecha de aprobación; pagado = por fecha del pago. No incluye inmuebles vendidos.</div>`;
+  const ms=MESES.slice(0,mesesHasta(y)).map((m,i)=>[m,agg(y+'-'+String(i+1).padStart(2,'0'),F.rp)]).reverse(),tot=[0,1,2].map(i=>sum(ms,m=>m[1][i]));
+  const panel=`<div class="card" style="margin-bottom:12px"><b class="ttl noprint" style="display:block;margin-bottom:8px">Informes</b>${OPS.map(([k,l])=>`<label class="chk"><input type="checkbox" data-chk="${k}" ${SEL.has(k)?'checked':''}> ${l}</label>`).join('')}<div class="bar2 noprint" style="margin-top:6px"><button class="btn" data-act="prev">Vista previa</button>${PREV&&PREV.length?'<button class="btn s" data-act="dl">Descargar Excel</button><button class="btn s" data-act="printcard" data-title="Resumen económico">Imprimir</button>':''}</div>
+  ${PREV?(PREV.length?PREV.map(p=>`<h2>${p.label}</h2>${tbl(p.res)}`).join(''):'<div class="empty">No hay datos para ese año.</div>'):''}</div>`;
+  return`<div class="bar2 resbar">${PS('data-flt="rp"',F.rp,'Filtrar por inmueble…')}<select data-flt="y">${opts([cy-2,cy-1,cy,cy+1].map(String),y)}</select></div>${panel}
+  <div class="card wrap"><table>${th}${ms.map(m=>row(m[0],m[1])).join('')}<tr class="restot"><th>Total ${y}</th>${tot.map(x=>`<th>${fmt(x)}</th>`).join('')}</tr></table></div>
+  <h2>Por inmueble en ${y}</h2><div class="card wrap"><table>${(()=>{const pr=propAct().map(p=>[p,agg(y,p.id)]).filter(([,a])=>a.some(v=>+v)).sort((a,b)=>String(a[0].direccion).localeCompare(String(b[0].direccion)));return pr.length?th+pr.map(([p,a])=>row(p.direccion,a)).join(''):`<tr><td class="empty">Ningún inmueble tuvo reparaciones con importes en ${y}.</td></tr>`})()}</table></div>`;
 }
 let INF={im:'',ai:'',tg:new Set(['TODAS']),tm:'todas',tipo:'',loc:'',av:'',amia:'',ay:'',g:new Set(['datos']),sub:false,inc:false,q:'',prev:null};
 const GRUPOS=[['datos','Datos del inmueble: superficie, etiquetas, DE AMIA y tipo'],['alquiler','Alquiler: último monto, inquilino, inicio y fin del contrato'],['venta','Vendido: año e importe'],['impuestos','Impuestos del año o del mes: cantidad, total, no pagado y próximo vencimiento'],['reparaciones','Reparaciones: cantidad, importe total, pagado y saldo'],['legal','Legal: última nota y fecha'],['personas','Personas vinculadas y su vínculo'],['usucapion','Usucapión: año en que se puede hacer y notas judiciales'],['comodato','Comodato: fecha de vencimiento y estado']];
@@ -1650,7 +1660,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='edit')openDlg({type:'form',k:t.dataset.k,id:t.dataset.id});
   else if(a==='prev2'){if(!SEL2.size)return toast('Elegí al menos una opción');PREV2=OPS2.filter(o=>SEL2.has(o[0])).map(o=>reportRep(o[0]));render()}
   else if(a==='dl2')dl2();
-  else if(a==='prev'){if(!SEL.size)return toast('Elegí al menos un informe');PREV=OPS.filter(o=>SEL.has(o[0])).map(o=>report(o[0])).filter(Boolean);render()}
+  else if(a==='prev'){if(!SEL.size)return toast('Elegí al menos un informe');PREV=[report(OPS.filter(o=>SEL.has(o[0])).map(o=>o[0]))].filter(Boolean);render()}
   else if(a==='dl')dl();
   else if(a==='save')save();
   else if(a==='close')$('#dlg').close();
