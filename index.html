@@ -453,7 +453,7 @@ function pagoTable(l,conPagado){
   return`<div class="wrap"><table style="min-width:560px"><tr><th>Dirección del inmueble</th><th>Proveedor</th><th>Importe total</th>${conPagado?'<th>Pagado</th>':''}<th>Saldo pendiente</th></tr>`+l.map(r=>{const p=by(S.prop,r.prop);return`<tr class="row" data-act="rep" data-id="${r.id}"><td><b>${esc(p?p.direccion:'—')}</b></td><td>${esc(provN(r))}</td><td>${fmt(aprobado(r))}</td>${conPagado?`<td>${fmt(paid(r))}</td>`:''}<td class="${saldo(r)>0?'neg':''}">${fmt(saldo(r))} ${epago(r)==='Pagado de más'?bd('Pagado de más','v'):''}</td></tr>`}).join('')+'</table></div>';
 }
 function kpis(){
-  const m=today().slice(0,7),act=propAmia().filter(p=>!tg(p).includes('VENDIDO')).length,vig=S.con.filter(vigente),ars=sum(vig.filter(c=>c.moneda!=='USD'),c=>c.monto),usd=sum(vig.filter(c=>c.moneda==='USD'),c=>c.monto);
+  const m=today().slice(0,7),act=propAct().length,vig=S.con.filter(vigente),ars=sum(vig.filter(c=>c.moneda!=='USD'),c=>c.monto),usd=sum(vig.filter(c=>c.moneda==='USD'),c=>c.monto);
   const ip=(x=>x.esp.length-x.pag)(impMes(m)),ra=S.rep.filter(r=>estOf(r)!==ESTADOS[3]).length;
   const k=(v,t,b,s)=>`<div class="card" data-act="tab" data-v="${v}"><span>${t}</span><b>${b}</b><small>${s}</small></div>`;
   return`<div class="kpis">${k('props','Inmuebles',act,'')}${k('alqs','Alquileres por mes','$ '+fnum(ars),vig.length+' contratos vigentes'+(usd?' · USD '+fnum(usd):''))}${k('imps','Impuestos del mes',ip,'sin pagar en '+MESES[+m.slice(5,7)-1].toLowerCase())}${k('reps','Reparaciones',ra,'abiertas')}</div>`+anillos();
@@ -1089,7 +1089,7 @@ function donut(items){
     if(items.filter(z=>z.value).length===1){out+=`<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${PALx()[i%PALx().length]}" stroke-width="${R-r}" data-act="gtag" data-t="${esc(it.tag||'')}" style="cursor:pointer"><title>${esc(it.label)}: ${it.value}</title></circle>`;return}
     const a1=a0+2*Math.PI*it.value/tot,lg=a1-a0>Math.PI?1:0,[x0,y0]=P(R,a0),[x1,y1]=P(R,a1),[x2,y2]=P(r,a1),[x3,y3]=P(r,a0);
     out+=`<path data-act="gtag" data-t="${esc(it.tag||'')}" d="M${x0},${y0} A${R},${R} 0 ${lg} 1 ${x1},${y1} L${x2},${y2} A${r},${r} 0 ${lg} 0 ${x3},${y3}Z" fill="${PALx()[i%PALx().length]}" style="cursor:pointer"><title>${esc(it.label)}: ${it.value}</title></path>`;a0=a1});
-  return`<svg viewBox="0 0 180 180" width="190" height="190">${out}<text x="90" y="88" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">${propAmia().length}</text><text x="90" y="104" text-anchor="middle" font-size="10" fill="currentColor">inmuebles</text></svg>`;
+  return`<svg viewBox="0 0 180 180" width="190" height="190">${out}<text x="90" y="88" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">${propAct().length}</text><text x="90" y="104" text-anchor="middle" font-size="10" fill="currentColor">inmuebles</text></svg>`;
 }
 function hbar(items,f){
   if(!items.length)return'<div class="empty">Sin datos.</div>';
@@ -1173,9 +1173,9 @@ function dlG(){
 const impAmia=i=>!['INQUILINOS - PROPIETARIOS','EXENTO','NO PAGAR'].includes(i.forma_pago);
 const GAL=['JUDICIALIZADO','USURPADO','USUCAPIÓN'];
 function vGraf(){
-  const cy=new Date().getFullYear(),h=today(),vig=S.con.filter(vigente),y=F.gy||String(cy),cnt=t=>propAmia().filter(p=>tg(p).includes(t)).length,nTes=S.prop.length-propAmia().length;
+  const cy=new Date().getFullYear(),h=today(),vig=S.con.filter(vigente),y=F.gy||String(cy),cnt=t=>propAct().filter(p=>tg(p).includes(t)).length,nTes=S.prop.length-propAmia().length,nVen=propAmia().length-propAct().length;
   const ing=cur=>sum(vig.filter(c=>(c.moneda==='USD')===(cur==='USD')),c=>c.monto);
-  const cats=[['ALQUILADO','Alquilados'],['EN ALQUILER','En alquiler'],['A LA VENTA','En venta'],['VENDIDO','Vendidos'],['COMODATO','Comodatos'],['SEDE AMIA','Sedes AMIA'],['TESTAMENTO','Recibidos por testamento'],['USUCAPIÓN','Usucapión']];
+  const cats=[['ALQUILADO','Alquilados'],['EN ALQUILER','En alquiler'],['A LA VENTA','En venta'],['COMODATO','Comodatos'],['SEDE AMIA','Sedes AMIA'],['TESTAMENTO','Recibidos por testamento'],['USUCAPIÓN','Usucapión']];
   const lim=new Date();lim.setMonth(lim.getMonth()+3);const l3=lim.toISOString().slice(0,10),por90=S.con.filter(c=>c.fin&&c.fin>=h&&c.fin<=l3).length;
   const top=cur=>vig.filter(c=>(c.moneda==='USD')===(cur==='USD')&&c.monto).sort((a,b)=>b.monto-a.monto).slice(0,8).map(c=>({label:((by(S.prop,c.inmueble)||{}).direccion||'—').slice(0,34),value:+c.monto}));
   const monedaCpa=z=>(by(S.con,z.contrato)||{}).moneda==='USD'?'USD':'ARS';
@@ -1199,8 +1199,8 @@ function vGraf(){
   const gs=k=>'gs'+(GSEL.has(k)?'':' gsoff'),kpi=(b,s)=>`<div class="card kpi"><b>${b}</b><span>${s}</span></div>`;
   const nSel=GSECS.filter(([k])=>GSEL.has(k)).length;
   return`<div class="gbar noprint"><select data-flt="gy" title="Año de los gráficos e informes">${opts(aniosG(),y)}</select><details class="gdd" ${GDD?'open':''}><summary title="Elegí qué secciones imprimir o guardar"><b>${nSel===GSECS.length?'Todo':nSel===1?GSECS.find(([k])=>GSEL.has(k))[1]:nSel?nSel+' secciones':'Nada'}</b></summary><div class="gddm"><label class="chk"><input type="checkbox" data-gsel="*" ${nSel===GSECS.length?'checked':''}> <b>Todo</b></label>${GSECS.map(([k,n])=>`<label class="chk"><input type="checkbox" data-gsel="${k}" ${GSEL.has(k)?'checked':''}> ${n}</label>`).join('')}</div></details><button class="btn s" data-act="print" ${nSel?'':'disabled title="Elegí al menos una sección"'}>Imprimir / PDF</button></div>
-  <div class="card"><h1>Cartera de inmuebles · resumen ejecutivo</h1><div class="mut">Alcance: ${propAmia().length} inmuebles de AMIA${nTes?` (no se cuenta${nTes===1?"":"n"} ${nTes} con testamento en trámite, que todavía no ${nTes===1?"es":"son"} de AMIA)`:""}. Actualizado al ${fd(h)}.</div></div>
-  <div class="grid ${gs('kpi')}" style="margin-top:10px">${kpi(propAmia().length,'inmuebles en total')}${kpi(cnt('ALQUILADO'),'inmuebles alquilados')}${kpi('$ '+fnum(ing('ARS')),'ingresos estimados por mes (pesos)')}${kpi('USD '+fnum(ing('USD')),'ingresos estimados por mes (dólares)')}${kpi(por90,'contratos que vencen en 3 meses')}${(()=>{const v=S.prop.filter(p=>tg(p).includes('VENDIDO')),a0=+today().slice(0,4);return kpi(v.length,'inmuebles vendidos'+`<small class="kpix">${[a0,a0-1,a0-2].map(a=>`${a}: <b>${v.filter(p=>+anioVenta(p)===a).length}</b>`).join(' · ')}</small>`)})()}</div>
+  <div class="card"><h1>Cartera de inmuebles · resumen ejecutivo</h1><div class="mut">Alcance: ${propAct().length} inmuebles de AMIA${nVen||nTes?` (aparte: ${[nTes?nTes+' con testamento en trámite':'',nVen?nVen+' vendido'+(nVen===1?'':'s'):''].filter(Boolean).join(' y ')})`:""}. Actualizado al ${fd(h)}.</div></div>
+  <div class="grid ${gs('kpi')}" style="margin-top:10px">${kpi(propAct().length,'inmuebles en total')}${kpi(cnt('ALQUILADO'),'inmuebles alquilados')}${kpi('$ '+fnum(ing('ARS')),'ingresos estimados por mes (pesos)')}${kpi('USD '+fnum(ing('USD')),'ingresos estimados por mes (dólares)')}${kpi(por90,'contratos que vencen en 3 meses')}${(()=>{const v=S.prop.filter(p=>tg(p).includes('VENDIDO')),a0=+today().slice(0,4);return kpi(v.length,'inmuebles vendidos'+`<small class="kpix">${[a0,a0-1,a0-2].map(a=>`${a}: <b>${v.filter(p=>+anioVenta(p)===a).length}</b>`).join(' · ')}</small>`)})()}</div>
   <div class="${gs('cartera')}"><h2>Estado de la cartera</h2><div class="card" style="display:flex;gap:20px;flex-wrap:wrap;align-items:center">${donut(cats.map(c=>({label:c[1],value:cnt(c[0]),tag:c[0]})))}
    <div class="wrap" style="flex:1;min-width:280px"><table style="min-width:280px"><tr><th>Categoría</th><th>Cantidad</th><th class="noprint">Acción</th></tr>${cats.map((c,i)=>`<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${PALx()[i%PALx().length]};margin-right:6px"></span>${c[1]}</td><td><b>${cnt(c[0])}</b></td><td class="noprint"><button class="btn x" data-act="gtag" data-t="${esc(c[0])}">Ver inmuebles</button></td></tr>`).join('')}</table></div></div>
   <div class="mut">Un inmueble puede tener varias etiquetas, por eso la suma puede superar el total. Tocá un sector del gráfico para ver esos inmuebles.</div></div>
@@ -1259,7 +1259,7 @@ function vRes(){
   ${PREV?(PREV.length?PREV.map(p=>`<h2>${p.label}</h2>${tbl(p.res)}<div class="mut noprint">El Excel incluye además una hoja de detalle con ${p.det.length} renglones.</div>`).join(''):'<div class="empty">No hay datos para ese año.</div>'):''}</div>`;
   return`<div class="bar2"><select data-flt="y">${opts([cy-2,cy-1,cy,cy+1].map(String),y)}</select>${PS('data-flt="rp"',F.rp,'Filtrar por inmueble…')}</div>${panel}
   <div class="card wrap"><table>${th}${ms.map(m=>row(m[0],m[1])).join('')}<tr><th>Total ${y}</th>${tot.map(x=>`<th>${fmt(x)}</th>`).join('')}</tr></table></div>
-  <h2>Por inmueble en ${y}</h2><div class="card wrap"><table>${(()=>{const pr=S.prop.filter(p=>!tg(p).includes('VENDIDO')).map(p=>[p,agg(y,p.id)]).filter(([,a])=>a.some(v=>+v)).sort((a,b)=>String(a[0].direccion).localeCompare(String(b[0].direccion)));return pr.length?th+pr.map(([p,a])=>row(p.direccion,a)).join(''):`<tr><td class="empty">Ningún inmueble tuvo reparaciones con importes en ${y}.</td></tr>`})()}</table></div><div class="mut">Presupuestado = por fecha del presupuesto; aprobado = por fecha de aprobación; pagado = por fecha del pago. No incluye inmuebles vendidos.</div>`;
+  <h2>Por inmueble en ${y}</h2><div class="card wrap"><table>${(()=>{const pr=propAct().map(p=>[p,agg(y,p.id)]).filter(([,a])=>a.some(v=>+v)).sort((a,b)=>String(a[0].direccion).localeCompare(String(b[0].direccion)));return pr.length?th+pr.map(([p,a])=>row(p.direccion,a)).join(''):`<tr><td class="empty">Ningún inmueble tuvo reparaciones con importes en ${y}.</td></tr>`})()}</table></div><div class="mut">Presupuestado = por fecha del presupuesto; aprobado = por fecha de aprobación; pagado = por fecha del pago. No incluye inmuebles vendidos.</div>`;
 }
 let INF={ai:'',tg:new Set(['TODAS']),tm:'todas',tipo:'',loc:'',av:'',amia:'',ay:'',g:new Set(['datos']),sub:false,inc:false,q:'',prev:null};
 const GRUPOS=[['datos','Datos del inmueble: superficie, etiquetas, DE AMIA y tipo'],['alquiler','Alquiler: último monto, inquilino, inicio y fin del contrato'],['venta','Vendido: año e importe'],['impuestos','Impuestos del año: cantidad, total, no pagado y próximo vencimiento'],['reparaciones','Reparaciones: cantidad, importe total, pagado y saldo'],['legal','Legal: última nota y fecha'],['personas','Personas vinculadas y su vínculo'],['usucapion','Usucapión: año en que se puede hacer y notas judiciales'],['comodato','Comodato: fecha de vencimiento y estado']];
@@ -1339,7 +1339,7 @@ function dlInf(){
 const optAn=(tit,an,v)=>`<option value="" hidden ${v?'':'selected'}>${tit}</option><option value="">Todos</option>${an.map(a=>`<option value="${esc(a)}" ${String(v)===String(a)?'selected':''}>${esc(a)}</option>`).join('')}`;
 // Reportes rápidos (se ven en Inicio y en Informes; al tocarlos se abre Informes con ese reporte)
 const RAP=[['alq','infalq','Alquileres','inmuebles alquilados','ALQUILADO'],['vend','infvend','Vendidos por año','inmuebles vendidos','VENDIDO'],['usu','infusu','Usucapión','inmuebles en usucapión','USUCAPIÓN'],['com','infcom','Comodatos','inmuebles en comodato','COMODATO']];
-const rapidos=()=>`<div class="kpis noprint ikpis">${[...RAP].sort((a,b)=>a[2].localeCompare(b[2],'es')).map(([q,a,t,d,tag])=>`<div class="card${view==='inf'&&INF.q===q?' on':''}" data-act="${a}" title="Ver el reporte de ${t.toLowerCase()}"><span>${t}</span><b>${S.prop.filter(p=>tg(p).includes(tag)).length}</b><small>${d}</small>${q==='vend'?vendAnios():''}</div>`).join('')}</div>`;
+const rapidos=()=>`<div class="kpis noprint ikpis">${[...RAP].sort((a,b)=>a[2].localeCompare(b[2],'es')).map(([q,a,t,d,tag])=>`<div class="card${view==='inf'&&INF.q===q?' on':''}" data-act="${a}" title="Ver el reporte de ${t.toLowerCase()}"><span>${t}</span><b>${(tag==='VENDIDO'?S.prop:propAct()).filter(p=>tg(p).includes(tag)).length}</b><small>${d}</small>${q==='vend'?vendAnios():''}</div>`).join('')}</div>`;
 // Vendidos de los últimos 3 años (se corre solo con el año actual)
 const vendAnios=()=>{const y=new Date().getFullYear();return`<small class="vanios">${[y,y-1,y-2].map(a=>`${a}: <b>${S.prop.filter(p=>tg(p).includes('VENDIDO')&&+anioVenta(p)===a).length}</b>`).join(' · ')}</small>`};
 function vInf(){
@@ -1427,6 +1427,8 @@ const tesTxt=t=>{const p=tesPer(t)||{};return nrm([fd(t.fecha_testamento),t.tipo
 // Inmueble con testamento en trámite: todavía no es de AMIA, no cuenta en los totales
 const enTes=p=>tg(p).includes('TESTAMENTO')&&!S.tes.some(t=>t.estado==='Ejecutado'&&(t.inmuebles||[]).includes(p.id));
 const propAmia=()=>S.prop.filter(p=>!enTes(p));
+// Total de inmuebles que se muestra en toda la app (Inicio, Inmuebles, Gráficos, Informes): sin vendidos ni testamentos en trámite
+const propAct=()=>propAmia().filter(p=>!tg(p).includes('VENDIDO'));
 // Lista compacta de testamentos (para la ficha de la persona y la del inmueble)
 const tesLista=l=>l.length?l.map(t=>`<div class="sub" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn s" data-act="tesopen" data-id="${t.id}">Testamento de ${esc(tesNom(t))}</button>${t.tipo?`<span class="mut">${esc(t.tipo)}</span>`:''}${tesB(t)}${t.fecha_testamento?`<span class="mut">${fd(t.fecha_testamento)}</span>`:''}</div>`).join(''):'';
 // Próximo recordatorio pendiente (el más cercano) y cómo avisarlo
