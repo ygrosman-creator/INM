@@ -622,11 +622,12 @@ function inmAltos(){const g=document.querySelector('.inmgrid');if(!g)return;cons
   cs.forEach(c=>c.style.minHeight='');const nv=cs.filter(c=>!c.classList.contains('ccv'));if(!nv.length)return;
   const hs=nv.map(c=>c.getBoundingClientRect().height).sort((a,b)=>a-b),h=hs[Math.min(hs.length-1,Math.floor(hs.length*.8))];nv.forEach(c=>c.style.minHeight=Math.ceil(h)+'px')}
 addEventListener('resize',()=>{clearTimeout(window._ia);window._ia=setTimeout(inmAltos,150)});
+let VGRAF=null; // posición en Gráficos cuando se entró a Inmuebles desde ahí
 function vProps(){
   setTimeout(inmAltos,0);const sel=new Set(F.tg||[]),vd=p=>tg(p).includes('VENDIDO')?1:0,l=inmList().sort((a,b)=>vd(a)-vd(b)||String(a.direccion).localeCompare(String(b.direccion)));
   const vacio=l.length?'':`<div class="card">${sel.size&&F.tm!=='alguna'?'Ningún inmueble tiene TODAS esas etiquetas a la vez. Probá con la opción “ALGUNA de las etiquetas elegidas”.':'No hay inmuebles con esos filtros.'}</div>`;
   const pers=p=>S.vin.filter(v=>v.inmueble===p.id).map(v=>({v:v.vinculo,n:(by(S.per,v.persona)||{}).nombre})).filter(x=>x.n);
-  return`<div class="bar2" style="align-items:center"><input list="dlp" data-flt="pq" placeholder="Buscar por dirección, localidad o número…" value="${esc(F.pq||'')}">${DD('tg','Etiquetas',OPC('etiqueta'),sel,'data-tg')}<label class="sw" title="Prendido: inmuebles con TODAS las etiquetas elegidas. Apagado: con ALGUNA de ellas."><input type="checkbox" data-tmsw="1" ${F.tm==='alguna'?'':'checked'}><span class="swk"></span> ${F.tm==='alguna'?'Alguna de las etiquetas':'Todas las etiquetas'}</label><label class="chk"><input type="checkbox" data-am="1" ${F.am?'checked':''}>DE AMIA</label><button class="btn" data-act="new" data-k="prop">+ Nueva propiedad</button></div>
+  return`${VGRAF!=null?`<div class="noprint" style="margin-bottom:10px"><button class="btn s" data-act="vgraf">← Volver a Gráficos</button></div>`:''}<div class="bar2" style="align-items:center"><input list="dlp" data-flt="pq" placeholder="Buscar por dirección, localidad o número…" value="${esc(F.pq||'')}">${DD('tg','Etiquetas',OPC('etiqueta'),sel,'data-tg')}<label class="sw" title="Prendido: inmuebles con TODAS las etiquetas elegidas. Apagado: con ALGUNA de ellas."><input type="checkbox" data-tmsw="1" ${F.tm==='alguna'?'':'checked'}><span class="swk"></span> ${F.tm==='alguna'?'Alguna de las etiquetas':'Todas las etiquetas'}</label><label class="chk"><input type="checkbox" data-am="1" ${F.am?'checked':''}>DE AMIA</label><button class="btn" data-act="new" data-k="prop">+ Nueva propiedad</button></div>
   <div class="mut" style="margin-bottom:8px">${(()=>{const am=propAmia(),v=am.filter(p=>tg(p).includes('VENDIDO')).length,t=S.prop.length-am.length,n=am.length-v,ex=[t?t+' testamento'+(t===1?'':'s'):'',v?v+' vendido'+(v===1?'':'s'):''].filter(Boolean);return`<b>${n} inmueble${n===1?'':'s'}</b>${ex.length?` (+${ex.join(' y ')})`:''}${l.length<S.prop.length?` · mostrando ${l.length} con estos filtros`:''}`})()}</div>
   <div class="grid inmgrid">${l.map(p=>`<div class="card cc ccu${tg(p).includes('VENDIDO')?' ccv':''}" style="cursor:pointer" data-act="inm" data-id="${p.id}"><span class="ccic" title="${icoInm(p)[1]}">${icoInm(p)[0]}</span><b>${esc(p.direccion)}</b>${enTes(p)?' '+bd('Testamento en trámite','y'):''}<div style="font-size:13px">${p.localidad?esc(p.localidad):'<span class="mut">Sin localidad</span>'}</div><div class="mut">${esc([p.tipo,p.m2?fnum(p.m2)+' m²':''].filter(Boolean).join(' · '))}</div><div style="margin-top:6px">${tg(p).map(t=>bd(t,t==='VENDIDO'?'u':t==='TESTAMENTO'?'n':'')).join(' ')}${p.de_amia?' '+bd('DE AMIA','f'):''}</div>${pers(p).length?`<div class="mut" style="margin-top:6px">${pers(p).map(x=>esc((x.v?x.v+': ':'')+x.n)).join('<br>')}</div>`:''}</div>`).join('')}</div>${vacio}`;
 }
@@ -1572,7 +1573,7 @@ document.addEventListener('click',async ev=>{
   document.querySelectorAll('details.dd[open]').forEach(d=>{if(!d.contains(ev.target))d.open=false});
   const sg=ev.target.closest('[data-sign]');if(sg){ev.preventDefault();const{data,error}=await sb.storage.from('adjuntos').createSignedUrl(sg.dataset.sign.replace(/^sb:/,''),120);if(error)return toast(error.message);window.open(data.signedUrl,'_blank','noopener');return}
   const t=ev.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,r=dlg&&dlg.type==='rep'?by(S.rep,dlg.id):null;
-  if(a==='tab'){view=t.dataset.v;NAVX=false;$('#root').classList.remove('navx');if(t.closest('.mwrap')){$('.mwrap').classList.add('shut');try{t.blur()}catch(x){}}render();scrollTo(0,0)}
+  if(a==='tab'){VGRAF=null;view=t.dataset.v;NAVX=false;$('#root').classList.remove('navx');if(t.closest('.mwrap')){$('.mwrap').classList.add('shut');try{t.blur()}catch(x){}}render();scrollTo(0,0)}
   else if(a==='navt'){NAVX=!NAVX;$('.mwrap').classList.remove('shut');$('#root').classList.toggle('navx',NAVX)}
   else if(a==='inm'){if(String(getSelection()).trim())return;FT=t.dataset.t||'datos';openDlg({type:'inm',id:t.dataset.id})}
   else if(a==='ftab'){FT=t.dataset.v;drawInm()}
@@ -1601,7 +1602,8 @@ document.addEventListener('click',async ev=>{
   else if(a==='vinper'&&dlg&&dlg.type==='per'){const pid=$('#pvprop').dataset.pid,tipo=$('#pvtipo').value;if(!pid)return toast('Elegí un inmueble de la lista.');await w(()=>DB.collection('vinculos').add({inmueble:pid,persona:dlg.id,vinculo:tipo||null}))}
   else if(a==='prev3'){if(!SEL3.size)return toast('Elegí al menos un informe');PREV3=OPS3.filter(o=>SEL3.has(o[0])).map(o=>reportInm(o[0]));render()}
   else if(a==='dl3')dl3();
-  else if(a==='gtag'){const tag=t.dataset.t;F.tg=new Set(tag?[tag]:[]);F.tm='todas';PREV3=null;view='props';render()}
+  else if(a==='gtag'){const tag=t.dataset.t;VGRAF=scrollY;F.tg=new Set(tag?[tag]:[]);F.tm='todas';PREV3=null;view='props';render();scrollTo(0,0)}
+  else if(a==='vgraf'){const y=VGRAF;VGRAF=null;F.tg=new Set();PREV3=null;view='graf';render();setTimeout(()=>scrollTo(0,y||0),0)}
   else if(a==='previ'){if(!SELI.size)return toast('Elegí al menos un informe');PREVI=OPSI.filter(o=>SELI.has(o[0])).map(o=>reportImp(o[0]));render()}
   else if(a==='dli')dlI();
   else if(a==='prevg'){if(!SELG.size)return toast('Elegí al menos una opción');PREVG=OPSG.filter(o=>SELG.has(o[0])).map(o=>reportGasto(o[0]));render()}
