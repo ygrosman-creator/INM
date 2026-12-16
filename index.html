@@ -453,10 +453,10 @@ function pagoTable(l,conPagado){
   return`<div class="wrap"><table style="min-width:560px"><tr><th>Dirección del inmueble</th><th>Proveedor</th><th>Importe total</th>${conPagado?'<th>Pagado</th>':''}<th>Saldo pendiente</th></tr>`+l.map(r=>{const p=by(S.prop,r.prop);return`<tr class="row" data-act="rep" data-id="${r.id}"><td><b>${esc(p?p.direccion:'—')}</b></td><td>${esc(provN(r))}</td><td>${fmt(aprobado(r))}</td>${conPagado?`<td>${fmt(paid(r))}</td>`:''}<td class="${saldo(r)>0?'neg':''}">${fmt(saldo(r))} ${epago(r)==='Pagado de más'?bd('Pagado de más','v'):''}</td></tr>`}).join('')+'</table></div>';
 }
 function kpis(){
-  const m=today().slice(0,7),act=propAmia().filter(p=>!tg(p).includes('VENDIDO')).length,nTes=S.prop.length-propAmia().length,vig=S.con.filter(vigente),ars=sum(vig.filter(c=>c.moneda!=='USD'),c=>c.monto),usd=sum(vig.filter(c=>c.moneda==='USD'),c=>c.monto);
+  const m=today().slice(0,7),act=propAmia().filter(p=>!tg(p).includes('VENDIDO')).length,vig=S.con.filter(vigente),ars=sum(vig.filter(c=>c.moneda!=='USD'),c=>c.monto),usd=sum(vig.filter(c=>c.moneda==='USD'),c=>c.monto);
   const ia=new Set(S.imp.filter(i=>impAmia(i)).map(i=>i.id)),ip=S.ipe.filter(z=>ia.has(z.impuesto)&&String(z.periodo).startsWith(m)&&!z.pagado).length,ra=S.rep.filter(r=>estOf(r)!==ESTADOS[3]).length;
   const k=(v,t,b,s)=>`<div class="card" data-act="tab" data-v="${v}"><span>${t}</span><b>${b}</b><small>${s}</small></div>`;
-  return`<div class="kpis">${k('props','Inmuebles',act,'sin contar los vendidos'+(nTes?' ni '+nTes+' por testamento en trámite':''))}${k('alqs','Alquileres por mes','$ '+fnum(ars),vig.length+' contratos vigentes'+(usd?' · USD '+fnum(usd):''))}${k('imps','Impuestos del mes',ip,'sin pagar en '+MESES[+m.slice(5,7)-1].toLowerCase())}${k('reps','Reparaciones',ra,'abiertas')}</div>`+anillos();
+  return`<div class="kpis">${k('props','Inmuebles',act,'')}${k('alqs','Alquileres por mes','$ '+fnum(ars),vig.length+' contratos vigentes'+(usd?' · USD '+fnum(usd):''))}${k('imps','Impuestos del mes',ip,'sin pagar en '+MESES[+m.slice(5,7)-1].toLowerCase())}${k('reps','Reparaciones',ra,'abiertas')}</div>`+anillos();
 }
 // Anillos de progreso del Tablero
 function anillo(v,tab,titulo,hecho,total,detalle,c1,c2){
