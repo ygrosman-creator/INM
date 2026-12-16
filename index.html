@@ -178,7 +178,7 @@ header h1:before{display:none}
 .infv .card{background:var(--icd)!important;border:1px solid var(--ibd)!important;box-shadow:0 1px 2px rgba(0,0,0,.04)!important;color:var(--itx)}.infv .mut{color:var(--imu)}.infv h2{margin:16px 0 8px}
 .ikpis .card{transition:transform .15s,box-shadow .15s}.ikpis .card.on{box-shadow:0 0 0 3px var(--mint,#34D399)}
 table tr.tsubt td{background:#D3EBE1!important;font-weight:700;border-top:1px solid var(--bd)}
-:root[data-skin="oscuro"] table tr.tsubt td,:root[data-theme="dark"] table tr.tsubt td{background:#1E3A33!important}table tr.ttott td{background:var(--head,var(--stripe))!important;font-weight:700}
+:root[data-skin="oscuro"] table tr.tsubt td,:root[data-theme="dark"] table tr.tsubt td{background:#1E3A33!important}table tr.ttott td{background:#043C91!important;color:#fff!important;font-weight:700;font-size:15px}
 .ibar{align-items:center}.kpis .card small.vanios{display:block;margin-top:6px;font-size:12px}.kpis .card small.vanios b{display:inline;font-size:12px;letter-spacing:0;margin:0;font-family:inherit}.seg{display:inline-flex;flex:0 0 auto!important;min-width:0!important;border:1px solid var(--bd);border-radius:4px;overflow:hidden;height:38px;box-sizing:border-box;background:var(--card)}.seg button{border:0;border-right:1px solid var(--bd);background:transparent;color:var(--tx);font:inherit;font-size:14px;padding:0 14px;cursor:pointer;white-space:nowrap}.seg button:last-child{border-right:0}.seg button:hover{background:var(--acbg)}.seg button.on{background:var(--ac);color:var(--onac);font-weight:600}.seg button:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}.ibar>details.dd{flex:0 0 auto;min-width:0;margin:0}.ibar select.infsel,.igc select.infsel{width:auto!important;max-width:none!important;flex:0 0 auto}
 .isws{display:flex;flex-wrap:wrap;gap:4px 28px}.isw{display:inline-flex;align-items:center;gap:10px;margin-top:10px;cursor:pointer;font-size:14px;user-select:none}.isw input{position:absolute;opacity:0;pointer-events:none}
 .iswt{width:36px;height:20px;border-radius:20px;background:var(--ibd);position:relative;transition:background .15s;flex:0 0 auto}.iswt::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
@@ -1253,7 +1253,10 @@ function report(sel){
     det=reps.map(r=>({'Fecha solicitud':r.fechaSol||'',Reparación:r.titulo||'',Inmueble:pn(r),Localidad:locP(r.prop),Categoría:r.categoria||'',Proveedor:pv(r),Estado:estOf(r),Prioridad:r.prioridad,Presupuestado:pr(r),Aprobado:aprobado(r),Pagado:paid(r),Saldo:saldo(r),'Estado de pago':epago(r)}));
   }
   if(!res.length)return null;
-  const ks=Object.keys(res[0]),nd=(sel.includes('mes')?1:0)+dims.length,tot={};ks.forEach((c,i)=>tot[c]=i===0?'TOTAL':i<nd?'':sum(res,x=>x[c]));res.push(tot);
+  const ks=Object.keys(res[0]),nd=(sel.includes('mes')?1:0)+dims.length,tot={};ks.forEach((c,i)=>tot[c]=i===0?'TOTAL':i<nd?'':sum(res,x=>x[c]));
+  // Con dos o más opciones: subtotal al final de cada grupo de la primera columna (cada mes, cada inmueble…)
+  if(nd>1){const out=[];let gr=[];const cierra=()=>{if(!gr.length)return;out.push(...gr);const st={};ks.forEach((c,i)=>st[c]=i===0?'Subtotal '+gr[0][ks[0]]:i<nd?'':sum(gr,x=>x[c]));out.push(st);gr=[]};res.forEach(r=>{if(gr.length&&gr[0][ks[0]]!==r[ks[0]])cierra();gr.push(r)});cierra();res=out}
+  res.push(tot);
   return{label:OPS.filter(o=>sel.includes(o[0])).map(o=>o[1]).join(' + '),res,det};
 }
 function dl(){
@@ -1269,7 +1272,7 @@ function vRes(){
   const cy=new Date().getFullYear(),y=F.y||String(cy),th='<tr><th></th><th>Presupuestado</th><th>Aprobado</th><th>Pagado</th></tr>',row=(n,a)=>`<tr><td>${esc(n)}</td>${a.map(x=>`<td>${fmt(x)}</td>`).join('')}</tr>`;
   const ms=MESES.slice(0,mesesHasta(y)).map((m,i)=>[m,agg(y+'-'+String(i+1).padStart(2,'0'),F.rp)]).reverse(),tot=[0,1,2].map(i=>sum(ms,m=>m[1][i]));
   const panel=`<div class="card" style="margin-bottom:12px"><b class="ttl noprint" style="display:block;margin-bottom:8px">Informes</b><div class="resops noprint">${OPS.map(([k,l])=>`<label class="chk"><input type="checkbox" data-chk="${k}" ${SEL.has(k)?'checked':''}> ${l}</label>`).join('')}<span class="resbtn"><button class="btn" data-act="prev">Vista previa</button>${PREV&&PREV.length?'<button class="btn s" data-act="dl">Descargar Excel</button><button class="btn s" data-act="printcard" data-title="Resumen económico">Imprimir</button>':''}</span></div>
-  ${PREV?(PREV.length?PREV.map(p=>`<h2>${p.label}</h2>${tbl(p.res)}`).join(''):'<div class="empty">No hay datos para ese año.</div>'):''}</div>`;
+  ${PREV?(PREV.length?PREV.map(p=>`<div style="margin-top:12px">${tbl(p.res)}</div>`).join(''):'<div class="empty">No hay datos para ese año.</div>'):''}</div>`;
   return`<div class="bar2 resbar">${PS('data-flt="rp"',F.rp,'Filtrar por inmueble…')}<select data-flt="y">${opts([cy-2,cy-1,cy,cy+1].map(String),y)}</select></div>${panel}
   <div class="card wrap"><table>${th}${ms.map(m=>row(m[0],m[1])).join('')}<tr class="restot"><th>Total ${y}</th>${tot.map(x=>`<th>${fmt(x)}</th>`).join('')}</tr></table></div>
   <h2>Por inmueble en ${y}</h2><div class="card wrap"><table>${(()=>{const pr=propAct().map(p=>[p,agg(y,p.id)]).filter(([,a])=>a.some(v=>+v)).sort((a,b)=>String(a[0].direccion).localeCompare(String(b[0].direccion)));return pr.length?th+pr.map(([p,a])=>row(p.direccion,a)).join(''):`<tr><td class="empty">Ningún inmueble tuvo reparaciones con importes en ${y}.</td></tr>`})()}</table></div>`;
