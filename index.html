@@ -566,9 +566,10 @@ function inmListR(){
   const sel=[...(F.rt||[])],alg=F.rtm==='alguna';
   return S.prop.filter(p=>!sel.length||(alg?sel.some(t=>tg(p).includes(t)):sel.every(t=>tg(p).includes(t)))).sort((a,b)=>String(a.direccion).localeCompare(String(b.direccion)));
 }
+// Al filtrar por COMODATO no aparecen los vendidos (salvo que también se elija VENDIDO)
 function inmList(){
   const sel=[...(F.tg||[])],alg=F.tm==='alguna';
-  return S.prop.filter(p=>qm(p.direccion+' '+(p.localidad||''),F.pq)&&(!sel.length||(alg?sel.some(t=>tg(p).includes(t)):sel.every(t=>tg(p).includes(t))))&&(!F.am||p.de_amia)).sort((a,b)=>String(a.direccion).localeCompare(String(b.direccion)));
+  return S.prop.filter(p=>qm(p.direccion+' '+(p.localidad||''),F.pq)&&(!sel.length||(alg?sel.some(t=>tg(p).includes(t)):sel.every(t=>tg(p).includes(t))))&&(!F.am||p.de_amia)&&!(sel.includes('COMODATO')&&!sel.includes('VENDIDO')&&tg(p).includes('VENDIDO'))).sort((a,b)=>String(a.direccion).localeCompare(String(b.direccion)));
 }
 function reportInm(tipo){
   const conOf=p=>S.con.filter(c=>c.inmueble===p.id).sort((a,b)=>(b.inicio||'').localeCompare(a.inicio||''))[0];
