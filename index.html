@@ -523,9 +523,12 @@ function vReps(){
   <h2>Informe en Excel</h2><div class="card"><div class="mut noprint" style="margin-bottom:8px">Elegí una o varias opciones (usa los filtros de arriba), mirá la vista previa y después descargá un solo archivo.</div>${OPS2.map(([k,t])=>`<label class="chk"><input type="checkbox" data-chk2="${k}" ${SEL2.has(k)?'checked':''}> ${t}</label>`).join('')}<div class="bar2" style="margin-top:6px"><button class="btn" data-act="prev2">Vista previa</button>${PREV2&&PREV2.length?'<button class="btn s" data-act="dl2">Descargar Excel</button><button class="btn s" data-act="printcard" data-title="Reparaciones">Imprimir</button>':''}</div>
   ${PREV2?PREV2.map(p=>`<h2>${p.label}</h2>${p.res.length?tbl(p.res):'<div class="empty">No hay reparaciones para mostrar.</div>'}`).join(''):''}</div>`;
 }
+// Control de pagos por año: reparaciones pedidas ese año (sin fecha de pedido: por el año de sus pagos)
 function vPagos(){
-  const pend=S.rep.filter(r=>saldo(r)!==0&&(aprobado(r)>0||paid(r)>0)).sort((a,b)=>saldo(b)-saldo(a)),con=S.rep.filter(r=>pagos(r).length).sort((a,b)=>saldo(b)-saldo(a));
-  return`<div class="grid"><div class="card kpi"><b>${fmt(sum(S.rep,aprobado))}</b><span>aprobado total</span></div><div class="card kpi"><b>${fmt(sum(S.rep,paid))}</b><span>pagado</span></div><div class="card kpi"><b class="neg">${fmt(sum(S.rep,r=>Math.max(0,saldo(r))))}</b><span>saldo pendiente</span></div></div>
+  const cy=String(new Date().getFullYear()),y=F.py||cy,ans=[...new Set([cy,...S.rep.map(r=>String(r.fechaSol||'').slice(0,4)),...S.pag.map(x=>String(x.fecha||'').slice(0,4))].filter(a=>/^\d{4}$/.test(a)))].sort((a,b)=>b-a);
+  const enAnio=r=>r.fechaSol?String(r.fechaSol).startsWith(y):pagos(r).some(x=>String(x.fecha||'').startsWith(y)),RY=S.rep.filter(enAnio);
+  const pend=RY.filter(r=>saldo(r)!==0&&(aprobado(r)>0||paid(r)>0)).sort((a,b)=>saldo(b)-saldo(a)),con=RY.filter(r=>pagos(r).length).sort((a,b)=>saldo(b)-saldo(a));
+  return`<div class="bar2" style="align-items:center"><select data-flt="py" title="Año de las reparaciones" style="flex:0 0 auto;width:auto;min-width:0">${opts(ans,y)}</select></div><div class="grid"><div class="card kpi"><b>${fmt(sum(RY,aprobado))}</b><span>aprobado total ${y}</span></div><div class="card kpi"><b>${fmt(sum(RY,paid))}</b><span>pagado</span></div><div class="card kpi"><b class="neg">${fmt(sum(RY,r=>Math.max(0,saldo(r))))}</b><span>saldo pendiente</span></div></div>
   <h2>Trabajos aprobados con saldo</h2><div class="card">${pend.length?pagoTable(pend,true):'<div class="empty">No hay trabajos con saldo pendiente. Un trabajo aparece acá cuando tiene un presupuesto en estado Aprobado (con su importe) y todavía falta pagar.</div>'}</div>
   <h2>Pagos registrados</h2><div class="card">${con.length?pagoTable(con,false):'<div class="empty">Todavía no hay pagos registrados.</div>'}</div>`;
 }
