@@ -1239,13 +1239,15 @@ function report(sel){
   const dims=sel.filter(k=>k!=='mes'),cmp=(a,b)=>{for(const d of dims){const c=String(a[LAB[d]]).localeCompare(String(b[LAB[d]]));if(c)return c}return 0};
   let res,det;const g={};
   if(sel.includes('mes')){
-    const last=mesesHasta(y),ok=r=>r&&(!p||r.prop===p)&&!vendido(r.prop),ev=[];
-    S.pre.forEach(x=>{const r=by(S.rep,x.rep);if(!ok(r))return;if((x.fecha||'').startsWith(y))ev.push([r,x.fecha,'Presupuestado',x.monto]);if(x.estado==='Aprobado'&&(x.fechaAprob||'').startsWith(y))ev.push([r,x.fechaAprob,'Aprobado',x.monto])});
-    S.pag.forEach(x=>{const r=by(S.rep,x.rep);if(ok(r)&&(x.fecha||'').startsWith(y))ev.push([r,x.fecha,'Pagado',x.monto])});
-    const fila=(m,r)=>{const k=[m,...dims.map(d=>KEY[d](r))].join('|');return g[k]=g[k]||Object.assign({_m:m,Mes:MESES[m-1]},...dims.map(d=>({[LAB[d]]:KEY[d](r)})),{Presupuestado:0,Aprobado:0,Pagado:0})};
+    // Por mes: lo que se pagó en cada mes y cuánto se sigue debiendo de esos arreglos
+    const last=mesesHasta(y),ok=r=>r&&(!p||r.prop===p)&&!vendido(r.prop);
+    const fila=(m,r)=>{const k=[m,...dims.map(d=>KEY[d](r))].join('|');return g[k]=g[k]||Object.assign({_m:m,_r:new Set(),Mes:MESES[m-1]},...dims.map(d=>({[LAB[d]]:KEY[d](r)})),{'Pagado en el mes':0,'Se debe':0})};
     if(!dims.length)for(let m=1;m<=last;m++)fila(m,{});
-    ev.forEach(([r,f,c,v])=>{const m=+String(f).slice(5,7);if(m>=1&&m<=last)fila(m,r)[c]+=+v||0});
-    res=Object.values(g).sort((a,b)=>b._m-a._m||cmp(a,b));res.forEach(o=>delete o._m);
+    S.pag.forEach(x=>{const r=by(S.rep,x.rep);if(!ok(r)||!(x.fecha||'').startsWith(y))return;const m=+String(x.fecha).slice(5,7);if(m<1||m>last)return;const o=fila(m,r);o['Pagado en el mes']+=+x.monto||0;o._r.add(r)});
+    const debe=set=>sum([...set],r=>Math.max(0,saldo(r)));Object.values(g).forEach(o=>o['Se debe']=debe(o._r));
+    res=Object.values(g).sort((a,b)=>b._m-a._m||cmp(a,b));
+    const reps0=new Set(res.flatMap(o=>[...o._r]));
+    var mesAux={debe,todos:reps0};
     det=S.pag.filter(x=>(x.fecha||'').startsWith(y)&&+String(x.fecha).slice(5,7)<=last&&ok(by(S.rep,x.rep))).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')).map(x=>{const r=by(S.rep,x.rep),v=by(S.prov,x.prov);return{Fecha:x.fecha,Reparación:r.titulo||'',Inmueble:pn(r),Localidad:locP(r.prop),Proveedor:v?v.nombre:'',Importe:x.monto,Medio:x.medio,Factura:x.factura||''}});
   }else{
     reps.forEach(r=>{const k=dims.map(d=>KEY[d](r)).join('|');const o=g[k]=g[k]||Object.assign({},...dims.map(d=>({[LAB[d]]:KEY[d](r)})),{Reparaciones:0,Presupuestado:0,Aprobado:0,Pagado:0,Saldo:0});o.Reparaciones++;o.Presupuestado+=pr(r);o.Aprobado+=aprobado(r);o.Pagado+=paid(r);o.Saldo+=saldo(r)});
@@ -1253,10 +1255,11 @@ function report(sel){
     det=reps.map(r=>({'Fecha solicitud':r.fechaSol||'',Reparación:r.titulo||'',Inmueble:pn(r),Localidad:locP(r.prop),Categoría:r.categoria||'',Proveedor:pv(r),Estado:estOf(r),Prioridad:r.prioridad,Presupuestado:pr(r),Aprobado:aprobado(r),Pagado:paid(r),Saldo:saldo(r),'Estado de pago':epago(r)}));
   }
   if(!res.length)return null;
-  const ks=Object.keys(res[0]),nd=(sel.includes('mes')?1:0)+dims.length,tot={};ks.forEach((c,i)=>tot[c]=i===0?'TOTAL':i<nd?'':sum(res,x=>x[c]));
+  const ks=Object.keys(res[0]).filter(c=>c[0]!=='_'),nd=(sel.includes('mes')?1:0)+dims.length,tot={};ks.forEach((c,i)=>tot[c]=i===0?'TOTAL':i<nd?'':sum(res,x=>x[c]));
+  const debeDe=rs=>typeof mesAux!=='undefined'?mesAux.debe(new Set(rs.flatMap(o=>[...(o._r||[])]))):0;if(typeof mesAux!=='undefined')tot['Se debe']=debeDe(res);
   // Con dos o más opciones: subtotal al final de cada grupo de la primera columna (cada mes, cada inmueble…)
-  if(nd>1){const out=[];let gr=[];const cierra=()=>{if(!gr.length)return;out.push(...gr);const st={};ks.forEach((c,i)=>st[c]=i===0?'Subtotal '+gr[0][ks[0]]:i<nd?'':sum(gr,x=>x[c]));out.push(st);gr=[]};res.forEach(r=>{if(gr.length&&gr[0][ks[0]]!==r[ks[0]])cierra();gr.push(r)});cierra();res=out}
-  res.push(tot);
+  if(nd>1){const out=[];let gr=[];const cierra=()=>{if(!gr.length)return;out.push(...gr);const st={};ks.forEach((c,i)=>st[c]=i===0?'Subtotal '+gr[0][ks[0]]:i<nd?'':sum(gr,x=>x[c]));if(typeof mesAux!=='undefined')st['Se debe']=debeDe(gr);out.push(st);gr=[]};res.forEach(r=>{if(gr.length&&gr[0][ks[0]]!==r[ks[0]])cierra();gr.push(r)});cierra();res=out}
+  res.push(tot);res.forEach(o=>{delete o._m;delete o._r});
   return{label:OPS.filter(o=>sel.includes(o[0])).map(o=>o[1]).join(' + '),res,det};
 }
 function dl(){
