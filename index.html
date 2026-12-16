@@ -519,9 +519,7 @@ function dl2(){
 }
 function vReps(){
   const l=repList();
-  return`<div class="bar2"><input list="dlp" data-flt="q" placeholder="Buscar…" value="${esc(F.q)}">${PS('data-flt="p"',F.p,'Filtrar por inmueble…')}<select data-flt="v">${opts(S.prov.map(p=>[p.id,p.nombre]),F.v,'Todos los proveedores')}</select><select data-flt="pr">${opts(PRIO,F.pr,'Toda prioridad')}</select><select data-flt="e">${opts(ESTADOS,F.e,'Todo estado')}</select><button class="btn" data-act="new" data-k="rep">+ Nueva</button></div><div class="card">${repTable(l)}</div>
-  <h2>Informe en Excel</h2><div class="card"><div class="mut noprint" style="margin-bottom:8px">Elegí una o varias opciones (usa los filtros de arriba), mirá la vista previa y después descargá un solo archivo.</div>${OPS2.map(([k,t])=>`<label class="chk"><input type="checkbox" data-chk2="${k}" ${SEL2.has(k)?'checked':''}> ${t}</label>`).join('')}<div class="bar2" style="margin-top:6px"><button class="btn" data-act="prev2">Vista previa</button>${PREV2&&PREV2.length?'<button class="btn s" data-act="dl2">Descargar Excel</button><button class="btn s" data-act="printcard" data-title="Reparaciones">Imprimir</button>':''}</div>
-  ${PREV2?PREV2.map(p=>`<h2>${p.label}</h2>${p.res.length?tbl(p.res):'<div class="empty">No hay reparaciones para mostrar.</div>'}`).join(''):''}</div>`;
+  return`<div class="bar2"><input list="dlp" data-flt="q" placeholder="Buscar…" value="${esc(F.q)}">${PS('data-flt="p"',F.p,'Filtrar por inmueble…')}<select data-flt="v">${opts(S.prov.map(p=>[p.id,p.nombre]),F.v,'Todos los proveedores')}</select><select data-flt="pr">${opts(PRIO,F.pr,'Toda prioridad')}</select><select data-flt="e">${opts(ESTADOS,F.e,'Todo estado')}</select><button class="btn" data-act="new" data-k="rep">+ Nueva</button></div><div class="card">${repTable(l)}</div>`;
 }
 // Control de pagos por año: reparaciones pedidas ese año (sin fecha de pedido: por el año de sus pagos)
 function vPagos(){
