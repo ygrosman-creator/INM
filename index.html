@@ -186,7 +186,7 @@ table tr.tsubt td{background:#D3EBE1!important;font-weight:700;border-top:1px so
 .iaviso{margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--iav);color:var(--iavtx);border:1px solid var(--iavbd);font-size:13px}
 .igrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:980px){.igrid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.igrid{grid-template-columns:1fr}}
 .igrid .igc{padding:8px 10px;gap:4px 8px;border-radius:10px}.igrid .igc>label.chk{flex:1 1 100%;font-size:13px;gap:6px}.igrid .igc label small{font-size:11px;line-height:1.3}
-.igrid .igc>select.infsel{padding:2px 6px;font-size:12px;height:auto;margin-left:22px}.igrid .igc .ichk2{font-size:12px;margin-left:22px}
+.igrid .igc>select.infsel{padding:2px 6px;font-size:12px;height:auto;margin-left:22px}.igc>select.infsel.imes{margin-left:0}.igrid .igc .ichk2{font-size:12px;margin-left:22px}
 .igc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 12px;border:1px solid var(--ibd);border-radius:12px;background:var(--ibg);transition:border-color .15s,background .15s}
 .igc.on{border-color:var(--iac);background:var(--iacbg)}:root:root:root .igrid{grid-auto-rows:1fr;align-items:stretch}:root:root:root .igrid>.igc{align-content:flex-start;height:100%;box-sizing:border-box}.igc>label.chk{flex:1 1 200px;margin:0;display:flex;align-items:flex-start;gap:8px}.igc>label.chk input{margin-top:3px}
 .igc label span{display:flex;flex-direction:column}.igc label small{color:var(--imu);font-size:12px;font-weight:400}.igc select[disabled],.igc .ichk2.off{opacity:.45}.igc .ichk2{margin:0;font-size:13px}
@@ -1262,15 +1262,15 @@ function vRes(){
   <div class="card wrap"><table>${th}${ms.map(m=>row(m[0],m[1])).join('')}<tr><th>Total ${y}</th>${tot.map(x=>`<th>${fmt(x)}</th>`).join('')}</tr></table></div>
   <h2>Por inmueble en ${y}</h2><div class="card wrap"><table>${(()=>{const pr=propAct().map(p=>[p,agg(y,p.id)]).filter(([,a])=>a.some(v=>+v)).sort((a,b)=>String(a[0].direccion).localeCompare(String(b[0].direccion)));return pr.length?th+pr.map(([p,a])=>row(p.direccion,a)).join(''):`<tr><td class="empty">Ningún inmueble tuvo reparaciones con importes en ${y}.</td></tr>`})()}</table></div><div class="mut">Presupuestado = por fecha del presupuesto; aprobado = por fecha de aprobación; pagado = por fecha del pago. No incluye inmuebles vendidos.</div>`;
 }
-let INF={ai:'',tg:new Set(['TODAS']),tm:'todas',tipo:'',loc:'',av:'',amia:'',ay:'',g:new Set(['datos']),sub:false,inc:false,q:'',prev:null};
-const GRUPOS=[['datos','Datos del inmueble: superficie, etiquetas, DE AMIA y tipo'],['alquiler','Alquiler: último monto, inquilino, inicio y fin del contrato'],['venta','Vendido: año e importe'],['impuestos','Impuestos del año: cantidad, total, no pagado y próximo vencimiento'],['reparaciones','Reparaciones: cantidad, importe total, pagado y saldo'],['legal','Legal: última nota y fecha'],['personas','Personas vinculadas y su vínculo'],['usucapion','Usucapión: año en que se puede hacer y notas judiciales'],['comodato','Comodato: fecha de vencimiento y estado']];
+let INF={im:'',ai:'',tg:new Set(['TODAS']),tm:'todas',tipo:'',loc:'',av:'',amia:'',ay:'',g:new Set(['datos']),sub:false,inc:false,q:'',prev:null};
+const GRUPOS=[['datos','Datos del inmueble: superficie, etiquetas, DE AMIA y tipo'],['alquiler','Alquiler: último monto, inquilino, inicio y fin del contrato'],['venta','Vendido: año e importe'],['impuestos','Impuestos del año o del mes: cantidad, total, no pagado y próximo vencimiento'],['reparaciones','Reparaciones: cantidad, importe total, pagado y saldo'],['legal','Legal: última nota y fecha'],['personas','Personas vinculadas y su vínculo'],['usucapion','Usucapión: año en que se puede hacer y notas judiciales'],['comodato','Comodato: fecha de vencimiento y estado']];
 const anioVenta=p=>p.anio_venta||(p.fecha_venta?+String(p.fecha_venta).slice(0,4):null);
 function infList(){
   const tod=INF.tg.has('TODAS'),sel=tod?[]:[...INF.tg],alg=true; // varias etiquetas elegidas: entra el inmueble que tenga cualquiera de ellas; TODAS = todos los inmuebles. Los vendidos y los de testamento en trámite solo entran si se piden (etiqueta VENDIDO / TESTAMENTO o año de venta)
   return S.prop.filter(p=>(!INF.ai||String(p.fecha_ingreso||'').slice(0,4)===INF.ai)&&(!tg(p).includes('VENDIDO')||INF.tg.has('VENDIDO')||INF.av)&&(!enTes(p)||INF.tg.has('TESTAMENTO'))&&(!INF.g.has('legal')||S.nov.some(n=>n.inmueble===p.id)||tg(p).some(t=>['JUDICIALIZADO','USUCAPIÓN','USURPADO'].includes(t)))&&(!sel.length||(alg?sel.some(t=>tg(p).includes(t)):sel.every(t=>tg(p).includes(t))))&&(!INF.tipo||p.tipo===INF.tipo)&&(!INF.loc||p.localidad===INF.loc)&&(!INF.av||String(anioVenta(p))===INF.av)&&(!INF.amia||(INF.amia==='si'?p.de_amia:!p.de_amia))).sort((a,b)=>String(a.direccion).localeCompare(String(b.direccion)));
 }
 function buildInf(){
-  const y=INF.ay||String(new Date().getFullYear()),g=INF.g,t=today();
+  const y0=INF.ay||String(new Date().getFullYear()),g=INF.g,t=today(),pref=y0+(INF.im?'-'+INF.im:''),y=INF.im?MESES[+INF.im-1].toLowerCase()+' '+y0:y0;
   // Los vendidos no cuentan en los impuestos del año: si el informe es de impuestos (sin venta) no aparecen; con venta, van con los impuestos en blanco
   const vend=p=>tg(p).includes('VENDIDO');
   let rows=infList().filter(p=>!(g.has('impuestos')&&!g.has('venta')&&vend(p))).map(p=>{
@@ -1280,7 +1280,7 @@ function buildInf(){
     if(g.has('alquiler')){const c=conUlt(p);o['Último alquiler']=c&&c.monto!=null?+c.monto:'';o['Moneda']=c&&c.monto!=null?(c.moneda||'ARS'):'';o['Inquilino']=c?((by(S.per,c.inquilino)||{}).nombre||''):'';o['Inicio del contrato']=c?my(c.inicio):'';o['Fin del contrato']=c?my(c.fin):''}
     if(g.has('venta')){o['Año de venta']=anioVenta(p)||'';o['Importe de venta (USD)']=p.valor_venta==null?'':+p.valor_venta}
     if(g.has('impuestos')&&vend(p)){o['Impuestos (cantidad)']='';o['Impuestos '+y+' (total)']='';o['Impuestos '+y+' (no pagado)']='';o['Próximo vencimiento sin pagar']=''}
-    else if(g.has('impuestos')){const im=S.imp.filter(i=>i.inmueble===p.id),ids=new Set(im.map(i=>i.id)),pr=S.ipe.filter(z=>ids.has(z.impuesto)&&String(z.periodo).startsWith(y));o['Impuestos (cantidad)']=im.length;o['Impuestos '+y+' (total)']=sum(pr,z=>z.importe);o['Impuestos '+y+' (no pagado)']=sum(pr.filter(z=>!z.pagado),z=>z.importe);o['Próximo vencimiento sin pagar']=fd(pr.filter(z=>!z.pagado&&z.vencimiento>=t).map(z=>z.vencimiento).sort()[0])}
+    else if(g.has('impuestos')){const im=S.imp.filter(i=>i.inmueble===p.id),ids=new Set(im.map(i=>i.id)),pr=S.ipe.filter(z=>ids.has(z.impuesto)&&String(z.periodo).startsWith(pref));o['Impuestos (cantidad)']=im.length;o['Impuestos '+y+' (total)']=sum(pr,z=>z.importe);o['Impuestos '+y+' (no pagado)']=sum(pr.filter(z=>!z.pagado),z=>z.importe);o['Próximo vencimiento sin pagar']=fd(pr.filter(z=>!z.pagado&&z.vencimiento>=t).map(z=>z.vencimiento).sort()[0])}
     if(g.has('reparaciones')){const rs=S.rep.filter(r=>r.prop===p.id);o['Reparaciones (cantidad)']=rs.length;o['Reparaciones: importe total']=sum(rs,aprobado);o['Reparaciones: pagado']=sum(rs,paid);o['Reparaciones: saldo']=sum(rs,r=>Math.max(0,saldo(r)))}
     if(g.has('legal')){const n=S.nov.filter(n=>n.inmueble===p.id).sort(novOrd)[0];o['Última nota legal (fecha)']=n?fd(n.fecha):'';o['Última nota legal']=n?String(n.texto||'').slice(0,300):''}
     if(g.has('usucapion')){o['Año en que se puede hacer la usucapión']=anioUsu(p)||'';o['Notas judiciales']=S.nov.filter(n=>n.inmueble===p.id).sort(novOrd).map(n=>fd(n.fecha)+': '+(n.texto||'')).join('\n')}
@@ -1348,7 +1348,7 @@ function vInf(){
   const aniosI=[...new Set(S.prop.map(p=>p.fecha_ingreso?String(p.fecha_ingreso).slice(0,4):null).filter(Boolean))].sort((a,b)=>b-a);
   INF.prev=buildInf();const ncol=INF.prev.length?Object.keys(INF.prev[0]).length:0;
   const IG=([k,t])=>{const on=INF.g.has(k),[tit,...r]=t.split(':');
-    const extra=k==='impuestos'?`<select data-inf="ay" class="infsel" ${on?'':'disabled'} title="Año de los impuestos">${opts([cy-1,cy,cy+1].map(String),y)}</select>`:k==='venta'?`<label class="chk ichk2${on?'':' off'}"><input type="checkbox" data-infchk="sub" ${INF.sub?'checked':''} ${on?'':'disabled'}> Subtotales por año</label>`:'';
+    const extra=k==='impuestos'?`<select data-inf="ay" class="infsel" ${on?'':'disabled'} title="Año de los impuestos">${opts([cy-1,cy,cy+1].map(String),y)}</select><select data-inf="im" class="infsel imes" ${on?'':'disabled'} title="Mes de los impuestos">${opts(MESES.map((m,i)=>[String(i+1).padStart(2,'0'),m]),INF.im,'Todo el año')}</select>`:k==='venta'?`<label class="chk ichk2${on?'':' off'}"><input type="checkbox" data-infchk="sub" ${INF.sub?'checked':''} ${on?'':'disabled'}> Subtotales por año</label>`:'';
     return`<div class="igc${on?' on':''}"><label class="chk"><input type="checkbox" data-ig="${k}" ${on?'checked':''}> <span><b>${esc(tit)}</b>${r.length?`<small>${esc(r.join(':').trim())}</small>`:''}</span></label>${extra}</div>`};
   return`${rapidos()}
   <div class="infv"><div class="card noprint"><b class="ttl">Informe consolidado</b><div class="mut">Elegí qué inmuebles y qué datos querés ver.</div>
@@ -1693,7 +1693,7 @@ document.addEventListener('change',async ev=>{
   if(t.dataset.itg){const k=t.dataset.itg;if(k==='TODAS'){INF.tg=new Set(t.checked?['TODAS']:[]);if(t.checked)INF.g.add('datos')}else{INF.tg.delete('TODAS');t.checked?INF.tg.add(k):INF.tg.delete(k)}INF.q='';render();return}
   if(t.dataset.ig){t.checked?INF.g.add(t.dataset.ig):INF.g.delete(t.dataset.ig);INF.q='';render();return}
   if(t.dataset.infchk){INF[t.dataset.infchk]=t.checked;if(t.dataset.infchk!=='sub')INF.q='';render();return}
-  if(t.dataset.inf){INF[t.dataset.inf]=t.value;if(t.dataset.inf!=='ay')INF.q='';t.blur();render();return}
+  if(t.dataset.inf){INF[t.dataset.inf]=t.value;if(t.dataset.inf!=='ay'&&t.dataset.inf!=='im')INF.q='';t.blur();render();return}
   if(t.dataset.mm){const key=t.dataset.mm,f=key==='mail'?'mail':'telefono',vals=[...document.querySelectorAll('[data-mm="'+key+'"]')].map(e=>e.value.trim()).filter(Boolean);F.pex=F.pex||{};F.pex[key]=0;upd('per',t.dataset.id,{[f]:vals.join('; ')||null});return}
   if(t.dataset.chk2){t.checked?SEL2.add(t.dataset.chk2):SEL2.delete(t.dataset.chk2);PREV2=null;render();return}
   if(t.dataset.chk){t.checked?SEL.add(t.dataset.chk):SEL.delete(t.dataset.chk);PREV=null;render();return}
