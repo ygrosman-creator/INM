@@ -1187,7 +1187,7 @@ const GAL=['JUDICIALIZADO','USURPADO','USUCAPIÓN'];
 function vGraf(){
   const cy=new Date().getFullYear(),h=today(),vig=S.con.filter(vigHoy),y=F.gy||String(cy),cnt=t=>propAct().filter(p=>tg(p).includes(t)).length,nTes=S.prop.length-propAmia().length,nVen=propAmia().length-propAct().length;
   const ing=cur=>sum(vig.filter(c=>(c.moneda==='USD')===(cur==='USD')),c=>c.monto);
-  const cats=[['ALQUILADO','Alquilados'],['EN ALQUILER','En alquiler'],['A LA VENTA','En venta'],['COMODATO','Comodatos'],['SEDE AMIA','Sedes AMIA'],['TESTAMENTO','Recibidos por testamento'],['USUCAPIÓN','Usucapión'],['USUFRUCTO DONANTE','Donados con usufructo']];
+  const cats=[['ALQUILADO','Alquilados'],['EN ALQUILER','En alquiler'],['A LA VENTA','En venta'],['COMODATO','Comodatos'],['SEDE AMIA','Sedes AMIA'],['USUCAPIÓN','Usucapión'],['USUFRUCTO DONANTE','Donados con usufructo']];
   const lim=new Date();lim.setMonth(lim.getMonth()+3);const l3=lim.toISOString().slice(0,10),por90=S.con.filter(c=>c.fin&&c.fin>=h&&c.fin<=l3).length;
   const top=cur=>vig.filter(c=>(c.moneda==='USD')===(cur==='USD')&&c.monto).sort((a,b)=>b.monto-a.monto).slice(0,8).map(c=>({label:((by(S.prop,c.inmueble)||{}).direccion||'—').slice(0,34),value:+c.monto}));
   const monedaCpa=z=>(by(S.con,z.contrato)||{}).moneda==='USD'?'USD':'ARS';
