@@ -1979,6 +1979,9 @@ const dHead=(t,sub)=>`<div style="display:flex;justify-content:space-between;gap
 
 /* ---------- Donaciones (admin y solicitante; el solicitante no asigna, no entrega ni borra) ---------- */
 const DTABS_ALL=[['res','Resumen'],['nec','Necesidades'],['don','Donaciones'],['ele','Elementos'],['eq','Equipo']];
+// Elementos y Equipo (a la derecha) ocupan juntos el mismo ancho que el botón "+ Nueva…" de abajo
+function dAncho(){const b=document.querySelector('.dbar>.btn'),t=[...document.querySelectorAll('.dtabs button')].filter(x=>x.dataset.v==='ele'||x.dataset.v==='eq');t.forEach(x=>x.style.width='');if(!b||!t.length)return;const gap=parseFloat(getComputedStyle(t[0].parentElement).columnGap)||6,w=b.getBoundingClientRect().width,cada=(w-gap*(t.length-1))/t.length;if(t.every(x=>x.getBoundingClientRect().width<=cada))t.forEach(x=>{x.style.width=cada+'px';x.style.textAlign='center'});else{const m=Math.max(...t.map(x=>x.getBoundingClientRect().width));t.forEach(x=>{x.style.width=m+'px';x.style.textAlign='center'});b.style.minWidth=m*t.length+gap*(t.length-1)+'px'}}
+if(window.addEventListener)window.addEventListener('resize',()=>{clearTimeout(window._da);window._da=setTimeout(dAncho,120)});
 const DTB=()=>DTABS_ALL.filter(t=>t[0]!=='ele'||ADM());
 const DFIL={nec:[['activas','Activas'],['pendiente','Pendientes'],['asignada','Asignadas'],['entregada','Entregadas'],['cerrada','Cerradas'],['todas','Todas']],don:[['disponible','Disponibles'],['asignada','Asignadas'],['entregada','Entregadas'],['todas','Todas']]};
 function vDon(){
@@ -1988,6 +1991,7 @@ function vDon(){
   const ph={nec:'Buscar persona, elemento, localidad, profesional…',don:'Buscar objeto, donante, destinatario…',ele:'Buscar elemento o rubro…',eq:'Buscar por apellido, sector, mail…'}[DV];
   const btn={nec:'<button class="btn" data-dact="fnec">+ Nueva necesidad</button>',don:'<button class="btn" data-dact="fdon">+ Nueva donación</button>',ele:ADM()?'<button class="btn" data-dact="fele">+ Agregar elemento</button>':'',eq:ADM()?'<button class="btn" data-dact="feq">+ Agregar al equipo</button>':''}[DV]||'';
   const top=PIDE()&&DV==='res'?'<div class="bar2"><button class="btn" data-dact="fnec">+ Nueva necesidad</button><button class="btn s" data-dact="fdon">+ Nueva donación</button></div>':'';
+  setTimeout(dAncho,0);
   return`${top}<div class="dtabs">${DTB().map(([k,l],i,a)=>`<button class="${DV===k?'on':''}${(k==='ele'||k==='eq')&&a.findIndex(t=>t[0]==='ele'||t[0]==='eq')===i?' dder':''}" data-dact="dv" data-v="${k}">${l}${cnt[k]!=null?` <small>${cnt[k]}</small>`:''}</button>`).join('')}</div>
   ${DV!=='res'?`<div class="bar2 dbar"><input data-dq placeholder="${ph}" value="${esc(DQ)}">${btn}</div>${DFIL[DV]?`<div class="dchips">${DFIL[DV].map(([v,l])=>`<button class="${DF[DV]===v?'on':''}" data-dact="dfil" data-v="${v}">${l}</button>`).join('')}</div>`:''}`:''}
   <div id="dlist">${dList()}</div>`;
