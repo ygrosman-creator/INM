@@ -647,7 +647,11 @@ const FTABS=[['datos','Datos'],['personas','Personas'],['docs','Documentos'],['l
 // para Google Maps solo calle y primer número: sin "/74", piso, depto, UF, local ni aclaraciones entre paréntesis
 // (si sin los paréntesis no queda ningún número, como "CEMENTERIO DE TABLADA (AV. CROVARA 2824)", se deja como está)
 const dirMapa=d=>{let x=String(d||'');const sp=x.replace(/\s*\([^)]*\)/g,'');if(!/\d/.test(sp))return x.trim();return sp.replace(/\bN[°º]\s*/gi,'').replace(/(\d+)(\s*\/\s*\d+)+/g,'$1').replace(/\s*((,|\s-|-)?\s*(\d+\s*[°º*]|\b\d{1,2}[a-z]\b|piso\b|p\.\s*\d|pb\b|dto\b|depto\b|departamento\b|dpto\b|uf\s*\d|uf\b|u\.f\.|unidad\b|local\b|of\.?\s*\d|oficina\b|cochera\b)|\s-\s|-\s*$).*$/i,'').trim()};
-const mapaUrl=p=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([dirMapa(p.direccion),p.barrio,p.localidad,p.codigo_postal,'Argentina'].filter(Boolean).join(', '));
+// el código postal va pegado al barrio ("B1653 CHILAVERT"): así Google Maps encuentra la dirección exacta
+// abreviaturas que Google Maps no entiende bien ("PCIA. DE BS. AS." la confunde con Capital)
+const locMapa=l=>{const x=String(l||'').trim();if(!x)return'';if(/^c\.?\s*a\.?\s*b\.?\s*a\.?$|^capital( federal)?$/i.test(x))return'Ciudad Autónoma de Buenos Aires';
+  return x.replace(/\b(pcia|prov|provincia)\.?\s*(de\s*)?(bs|buenos)\.?\s*(as|aires)\.?/gi,'Provincia de Buenos Aires').replace(/\bbs\.?\s*as\.?/gi,'Buenos Aires')};
+const mapaUrl=p=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([dirMapa(p.direccion),[p.codigo_postal,p.barrio].filter(Boolean).join(' '),locMapa(p.localidad),'Argentina'].filter(Boolean).join(', '));
 const mapaPin=p=>p&&p.direccion?`<a class="mapin noprint" data-act="mapa" href="${mapaUrl(p)}" target="_blank" rel="noopener" title="Ver en Google Maps" aria-label="Ver en Google Maps"><svg viewBox="0 0 24 24" width="17" height="17"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7z" fill="#E53935"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg></a>`:'';
 const ubic=p=>[p.localidad,p.barrio,p.codigo_postal&&'CP '+p.codigo_postal].filter(Boolean).map(esc).join(' · ');
 function drawInm(){
