@@ -1930,7 +1930,7 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&String(e.key)
 /* =====================================================================
    NECESIDADES Y DONACIONES (Servicio Social)
    - Solicitante: solo ve "Pedidos" (cargar necesidad / donación y ver lo que cargó).
-   - Admin: sección "Donaciones" (asignar, entregar, elementos, equipo) y "Usuarios" (roles).
+   - Admin: sección "Gestión solidaria" (asignar, entregar, elementos, equipo) y "Usuarios" (roles).
    - Editor y lector: no ven nada de esto.
    ===================================================================== */
 let ROL=null,DERR='',DV=(()=>{try{return sessionStorage.getItem('inm-dv')||'res'}catch(e){return'res'}})(),DQ='';
@@ -1941,7 +1941,7 @@ let UID='';
 const ADM=()=>ROL==='admin';
 // Puede corregir: el admin siempre; el solicitante solo lo que cargó él, mientras siga pendiente / disponible
 const puedeEditar=(x,libre)=>ADM()||(x.created_by===UID&&x.estado===libre);
-const TABS_SOL=[['don','Donaciones',()=>vDon()]],TABS_ADM=[['don','Donaciones',()=>vDon()],['usr','Usuarios',()=>vUsr()]];
+const TABS_SOL=[['don','Gestión solidaria',()=>vDon()]],TABS_ADM=[['don','Gestión solidaria',()=>vDon()],['usr','Usuarios',()=>vUsr()]];
 const TT=()=>ROL==='solicitante'?TABS_SOL:ROL==='admin'?[...TABS,...TABS_ADM]:ROL==='lector_solicitante'?[...TABS,...TABS_SOL]:TABS;
 const PIDE=()=>ROL==='solicitante'||ROL==='lector_solicitante';
 Object.assign(FRASES,{don:'Necesidades y donaciones.',usr:'Quién entra y qué puede ver.'});
@@ -2320,7 +2320,7 @@ document.addEventListener('change',async e=>{
   if(t.dataset&&t.dataset.dt){const val=t.type==='checkbox'?t.checked:t.value.trim();if(t.dataset.f==='nombre'&&!val){render();return}
     await dRun(()=>sb.from(t.dataset.dt).update({[t.dataset.f]:t.dataset.f==='iniciales'?String(val).toUpperCase():val}).eq('id',t.dataset.id).select('id'),'Guardado');render();return}
   if(t.dataset&&t.dataset.drol){const uid=t.dataset.drol,p=S.dper.find(x=>x.user_id===uid);
-    if(p&&p.email===UEMAIL&&t.value!=='admin'&&!confirm('Te estás sacando el rol de administrador. Vas a dejar de ver Donaciones y Usuarios. ¿Seguir?')){t.value=p.rol;return}
+    if(p&&p.email===UEMAIL&&t.value!=='admin'&&!confirm('Te estás sacando el rol de administrador. Vas a dejar de ver Gestión solidaria y Usuarios. ¿Seguir?')){t.value=p.rol;return}
     const r=await sb.from('perfiles').update({rol:t.value}).eq('user_id',uid).select('user_id');
     if(r.error||!r.data||!r.data.length){dErr(r.error||{message:'No se pudo cambiar el rol.'});t.value=p?p.rol:t.value;return}
     toast('Rol actualizado: '+(ROLES.find(x=>x[0]===t.value)||[,''])[1],3000);await loadPer()}
