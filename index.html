@@ -2024,7 +2024,11 @@ const necP=n=>[n.apellido,n.nombre].map(x=>String(x||'').trim().toLowerCase().no
 const necHerm=n=>S.dnec.filter(x=>necP(x)===necP(n));
 // "Ver N más": despliega el resto de los elementos sin abrir la ficha
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.dvmas');if(!b)return;e.stopPropagation();e.preventDefault();const c=b.closest('.dficha'),ab=c.classList.toggle('dabierta');b.setAttribute('aria-expanded',ab);const n=c.querySelectorAll('.dmas').length;b.textContent=ab?'Ver menos ▴':'Ver '+n+' más ▾'},true);
+// Todas las tarjetas cerradas del mismo alto (el de la más alta cerrada); la que se despliega crece sola
+function necIgual(){const c=[...document.querySelectorAll('.nfichas>.dficha')];if(!c.length)return;c.forEach(e=>e.style.minHeight='');const h=Math.max(...c.filter(e=>!e.classList.contains('dabierta')).map(e=>e.offsetHeight),0);c.forEach(e=>e.style.minHeight=h+'px')}
+if(window.addEventListener)window.addEventListener('resize',()=>{clearTimeout(window._ni);window._ni=setTimeout(necIgual,120)});
 function necFichas(l){
+  setTimeout(necIgual,0);
   const g=new Map();l.forEach(n=>{const k=necP(n);if(!g.has(k))g.set(k,[]);g.get(k).push(n)});
   return`<div class="dfichas nfichas">${[...g.values()].map(necFicha).join('')}</div>`;
 }
