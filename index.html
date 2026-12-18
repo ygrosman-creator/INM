@@ -1119,7 +1119,9 @@ const cubreMes=(c,m)=>{const i=String(c.inicio||'').slice(0,7),f=String(c.fin||'
 const montoMes=(c,m,PC)=>{const y=PC.get(c.id+'|'+m);if(y&&y.importe!=null&&y.importe!=='')return{v:+y.importe,o:'cob'};
   const aj=(S.caj||[]).filter(a=>a.contrato===c.id&&a.fecha&&String(a.fecha).slice(0,7)>m&&a.monto_anterior!=null).sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)))[0];
   if(aj)return{v:+aj.monto_anterior,o:'aj'};return{v:c.monto==null?null:+c.monto,o:'con'}};
-function vAlqs(){
+// Datos del listado de alquileres para el mes elegido (lo mismo se usa en pantalla, Excel e impresión).
+// Solo suma como ingreso lo que se cobró (marcado como pagado); lo no cobrado de ese mes queda como deuda (o pendiente, si es el mes actual o uno futuro).
+function alqDatos(){
   if(F.av===undefined)F.av='vig';   // por defecto solo los contratos vigentes: los vencidos se ven eligiendo "Contratos vencidos" o "Todos"
   const h=today(),m=F.am2||h.slice(0,7),dir=c=>(by(S.prop,c.inmueble)||{}).direccion||'',nom=c=>(by(S.per,c.inquilino)||{}).nombre||'';
   let lim=null;if(['3','6','12'].includes(F.av)){const d=new Date();d.setMonth(d.getMonth()+(+F.av));lim=d.toISOString().slice(0,10)}
@@ -1127,16 +1129,26 @@ function vAlqs(){
   const hm=h.slice(0,7),enMes=F.av==='vig'&&m!==hm;   // otro mes con "vigentes": los contratos que regían ese mes
   const l=S.con.filter(c=>qm(dir(c)+' '+nom(c)+' '+((by(S.prop,c.inmueble)||{}).localidad||''),F.aq)&&(enMes?cubreMes(c,m):(F.av==='fut'?vigente(c)&&!vigHoy(c):(!vigente(c)||vigHoy(c))&&(F.av==='vig'?vigente(c):F.av==='ven'?!vigente(c):!lim||(c.fin&&c.fin>=h&&c.fin<=lim))))).sort((a,b)=>dir(a).localeCompare(dir(b)));
   {const pg=c=>{const y=PC.get(c.id+'|'+m);return!!(y&&y.pagado)};if(F.ap==='si'||F.ap==='no'){const q=F.ap==='si';for(let i=l.length-1;i>=0;i--)if(!cubreMes(l[i],m)||pg(l[i])!==q)l.splice(i,1)}else if(F.ap==='nop')l.sort((a,b)=>cubreMes(b,m)-cubreMes(a,m)||pg(a)-pg(b));else if(F.ap==='sip')l.sort((a,b)=>cubreMes(b,m)-cubreMes(a,m)||pg(b)-pg(a))}
-  const tot={ARS:0,USD:0},cob={ARS:0,USD:0},MM=new Map(l.map(c=>[c.id,montoMes(c,m,PC)]));
   const dup=c=>!PC.get(c.id+'|'+m)&&S.con.some(o=>o.id!==c.id&&o.inmueble===c.inmueble&&cubreMes(o,m)&&PC.get(o.id+'|'+m));
-  l.forEach(c=>{if(!cubreMes(c,m)||dup(c))return;const x=MM.get(c.id),k=c.moneda==='USD'?'USD':'ARS',y=PC.get(c.id+'|'+m);if(x.v!=null)tot[k]+=x.v;if(y&&y.pagado&&x.v!=null)cob[k]+=x.v});
-  const mesTxt=my(m+'-01').toLowerCase();
+  const cob={ARS:0,USD:0},deb={ARS:0,USD:0},pasado=m<hm,mesTxt=my(m+'-01').toLowerCase();
+  const it=l.map(c=>{const y=PC.get(c.id+'|'+m),x=montoMes(c,m,PC),k=c.moneda==='USD'?'USD':'ARS';
+    const est=!cubreMes(c,m)?'nv':dup(c)?'dup':y&&y.pagado?'pag':pasado?'debe':'pend';
+    if(x.v!=null){if(est==='pag')cob[k]+=x.v;else if(est==='debe'||est==='pend')deb[k]+=x.v}
+    return{c,y,x,k,est,dir:dir(c),nom:nom(c)}});
+  return{m,hm,mesTxt,enMes,pasado,it,cob,deb}}
+const ALQ_EST={pag:'Cobrado',debe:'Adeuda',pend:'Pendiente',nv:'No vigente ese mes',dup:'Cobrado con el otro contrato'};
+function vAlqs(){
+  const D=alqDatos(),{m,hm,mesTxt,enMes,pasado,it,cob,deb}=D,l=it.map(x=>x.c),dn=pasado?'Adeudado':'Pendiente de cobro';
+  const mon=(x,c)=>(c.moneda==='USD'?'USD ':'$ ')+fnum(x.v);
   return ajPanel()+`<div class="bar2 fit"><input list="dlp" data-flt="aq" placeholder="Buscar dirección, localidad o inquilino…" value="${esc(F.aq||'')}"><select data-flt="av">${opts([['vig','Contratos vigentes'],['ven','Contratos vencidos'],['3','Vencen en los próximos 3 meses'],['6','Vencen en los próximos 6 meses'],['12','Vencen en los próximos 12 meses'],['fut','Todavía no empezaron']],F.av,'Todos los contratos')}</select><input data-flt="am2" type="month" value="${m}"><select data-flt="ap">${opts([['no','Solo los que NO pagaron'],['si','Solo los que pagaron'],['nop','Todos: primero los que NO pagaron'],['sip','Todos: primero los que pagaron']],F.ap,'Pagaron y no pagaron')}</select><button class="btn" data-act="newalq">+ Alquiler</button><button class="btn s" data-act="alqxl">Descargar Excel</button><button class="btn s" data-act="alqpr">Imprimir</button></div>
   <div class="mut" style="margin-bottom:6px">${l.length} contratos${enMes?' vigentes en '+mesTxt:''}</div>
-  <div class="card wrap"><table class="zebra" style="min-width:760px"><tr><th>Dirección</th><th>${m===hm?'Monto del alquiler':'Monto de '+mesTxt}</th><th>Inicio</th><th>Finalización</th><th>Pagado</th></tr>${l.map(c=>{const y=PC.get(c.id+'|'+m);return`<tr class="row" data-act="inm" data-id="${c.inmueble}" data-t="alq"><td><b>${esc(dir(c))}</b></td><td>${(()=>{if(!cubreMes(c,m))return'<span class="mut" title="El contrato no estaba vigente ese mes">—</span>';if(dup(c))return'<span class="mut" title="Ese mes se cobró con el otro contrato de este inmueble (renovación): no se suma dos veces">—</span>';const x=MM.get(c.id);if(x.v==null)return'—';const t=(c.moneda==='USD'?'USD ':'$ ')+fnum(x.v);return x.o==='cob'?`<span title="Importe cargado para ${mesTxt}">${t}</span>`:x.o==='aj'?`<span title="Monto que regía en ${mesTxt}, según los ajustes registrados">${t}</span>`:m<hm?`${t} <span class="mut" title="No hay importe cargado para ese mes: se muestra el monto actual del contrato">*</span>`:t})()}</td><td>${esc(my(c.inicio))}</td><td>${esc(my(c.fin))}</td><td>${cubreMes(c,m)?siNo(y&&y.pagado):'<span class="mut" title="El contrato no estaba vigente ese mes">—</span>'}</td></tr>`}).join('')}
-  <tr class="almtot"><th>Total ${mesTxt}</th><th colspan="4">$ ${fnum(tot.ARS)} &nbsp;·&nbsp; USD ${fnum(tot.USD)}</th></tr>
-  <tr class="almtot" style="opacity:.85"><th>Cobrado (marcado como pagado)</th><th colspan="4">$ ${fnum(cob.ARS)} &nbsp;·&nbsp; USD ${fnum(cob.USD)}</th></tr></table></div>
-  ${m<hm&&l.some(c=>cubreMes(c,m)&&!dup(c)&&MM.get(c.id).o==='con')?'<div class="mut" style="margin-top:6px;font-size:12px">* Sin importe cargado para ese mes: se muestra el monto actual del contrato.</div>':''}`;
+  <div class="card wrap"><table class="zebra" style="min-width:760px"><tr><th>Dirección</th><th>${m===hm?'Monto del alquiler':'Monto de '+mesTxt}</th><th>Inicio</th><th>Finalización</th><th>${m===hm?'Pagado':'Cobrado en '+mesTxt}</th></tr>${it.map(({c,x,est,dir})=>{
+    const monto=est==='nv'||est==='dup'?`<span class="mut" title="${ALQ_EST[est]}">—</span>`:x.v==null?'—':est==='debe'?`<b style="color:var(--bad,#c0262d)" title="No se cobró: queda como deuda">${mon(x,c)}</b>`:`${mon(x,c)}${x.o==='con'&&pasado?' <span class="mut" title="No hay importe cargado para ese mes: se muestra el monto actual del contrato">*</span>':''}`;
+    const ok=est==='nv'||est==='dup'?`<span class="mut" title="${ALQ_EST[est]}">—</span>`:est==='pag'?siNo(true):est==='debe'?bd('ADEUDA','u'):siNo(false);
+    return`<tr class="row" data-act="inm" data-id="${c.inmueble}" data-t="alq"><td><b>${esc(dir)}</b></td><td>${monto}</td><td>${esc(my(c.inicio))}</td><td>${esc(my(c.fin))}</td><td>${ok}</td></tr>`}).join('')}
+  <tr class="almtot"><th>Cobrado ${mesTxt}</th><th colspan="4">$ ${fnum(cob.ARS)} &nbsp;·&nbsp; USD ${fnum(cob.USD)}</th></tr>
+  ${deb.ARS||deb.USD?`<tr class="almtot" style="background:${pasado?'#9b1c24':'#6b7280'}"><th>${dn} ${mesTxt} (no suma)</th><th colspan="4">$ ${fnum(deb.ARS)} &nbsp;·&nbsp; USD ${fnum(deb.USD)}</th></tr>`:''}</table></div>
+  ${pasado&&it.some(x=>(x.est==='pag'||x.est==='debe')&&x.x.o==='con')?'<div class="mut" style="margin-top:6px;font-size:12px">* Sin importe cargado para ese mes: se muestra el monto actual del contrato.</div>':''}`;
 }
 const PAL=['#1d6b5a','#c2410c','#2563eb','#92660a','#6d28d9','#b91c1c','#0e7490','#4d7c0f','#9d174d','#475569'];
 const PAL_V=['#22D3EE','#A78BFA','#FB7185','#34D399','#FBBF24','#F472B6','#60A5FA','#2DD4BF','#FB923C','#94A3B8'];
@@ -1498,16 +1510,12 @@ function printHtml(title,html){
   w.document.close();w.focus();w.print();
 }
 function alqRows(imprimir){
-  const h=today(),m=F.am2||h.slice(0,7),dir=c=>(by(S.prop,c.inmueble)||{}).direccion||'',nom=c=>(by(S.per,c.inquilino)||{}).nombre||'';
-  let lim=null;if(['3','6','12'].includes(F.av)){const d=new Date();d.setMonth(d.getMonth()+(+F.av));lim=d.toISOString().slice(0,10)}
-  const PC=new Map(S.cpa.map(y=>[y.contrato+'|'+String(y.periodo).slice(0,7),y]));
-  const l=S.con.filter(c=>qm(dir(c)+' '+nom(c)+' '+((by(S.prop,c.inmueble)||{}).localidad||''),F.aq)&&((F.av==='fut'?vigente(c)&&!vigHoy(c):(!vigente(c)||vigHoy(c))&&(F.av==='vig'?vigente(c):F.av==='ven'?!vigente(c):!lim||(c.fin&&c.fin>=h&&c.fin<=lim))))).sort((a,b)=>dir(a).localeCompare(dir(b)));
-  {const pg=c=>{const y=PC.get(c.id+'|'+m);return!!(y&&y.pagado)};if(F.ap==='si'||F.ap==='no'){const q=F.ap==='si';for(let i=l.length-1;i>=0;i--)if(!cubreMes(l[i],m)||pg(l[i])!==q)l.splice(i,1)}else if(F.ap==='nop')l.sort((a,b)=>cubreMes(b,m)-cubreMes(a,m)||pg(a)-pg(b));else if(F.ap==='sip')l.sort((a,b)=>cubreMes(b,m)-cubreMes(a,m)||pg(b)-pg(a))}
-  const col='Pagado '+my(m+'-01'),mon=c=>c.monto==null?'':(imprimir?((c.moneda==='USD'?'USD ':'$ ')+fnum(c.monto)):+c.monto);
-  const rows=l.map(c=>{const y=PC.get(c.id+'|'+m);return{'Dirección':dir(c),'Localidad':locP(c.inmueble),'Inquilino':nom(c),'Monto actual del alquiler':mon(c),'Moneda':c.moneda||'ARS','Inicio':my(c.inicio),'Finalización':my(c.fin),[col]:!cubreMes(c,m)?'—':y&&y.pagado?'Sí':'No'}});
-  const ars=sum(l.filter(c=>c.moneda!=='USD'),c=>c.monto),usd=sum(l.filter(c=>c.moneda==='USD'),c=>c.monto);
-  rows.push({'Dirección':'TOTAL MENSUAL EN PESOS','Monto actual del alquiler':imprimir?'$ '+fnum(ars):ars,'Moneda':'ARS'});
-  rows.push({'Dirección':'TOTAL MENSUAL EN DÓLARES','Monto actual del alquiler':imprimir?'USD '+fnum(usd):usd,'Moneda':'USD'});
+  const {m,hm,mesTxt,pasado,it,cob,deb}=alqDatos(),cm=m===hm?'Monto del alquiler':'Monto de '+mesTxt,ce=m===hm?'Estado':'Estado '+mesTxt;
+  const val=(v,k)=>v==null?'':imprimir?(k==='USD'?'USD ':'$ ')+fnum(v):v;
+  const rows=it.map(({c,x,k,est,dir,nom})=>({'Dirección':dir,'Localidad':locP(c.inmueble),'Inquilino':nom,[cm]:est==='nv'||est==='dup'?'':val(x.v,k),'Moneda':k,'Inicio':my(c.inicio),'Finalización':my(c.fin),[ce]:ALQ_EST[est]}));
+  const tr=(t,v,k)=>({'Dirección':t,[cm]:val(v,k),'Moneda':k});
+  rows.push(tr('COBRADO EN PESOS · '+mesTxt.toUpperCase(),cob.ARS,'ARS'),tr('COBRADO EN DÓLARES · '+mesTxt.toUpperCase(),cob.USD,'USD'));
+  if(deb.ARS||deb.USD)rows.push(tr((pasado?'ADEUDADO':'PENDIENTE')+' EN PESOS (no suma)',deb.ARS,'ARS'),tr((pasado?'ADEUDADO':'PENDIENTE')+' EN DÓLARES (no suma)',deb.USD,'USD'));
   return rows;
 }
 function dlInf(){
@@ -1829,8 +1837,8 @@ document.addEventListener('click',async ev=>{
     if(await w(async()=>{await DB.doc('oficios/'+t.dataset.id).delete();return true})){dClose();toast('Oficio eliminado',3000);render()}}
   else if(a==='rarok'){const z=by(S.ipe,t.dataset.id);if(z){RAROS_OPEN=true;RAROS_C=null;if(await upd('ipe',z.id,{importe_revisado:z.importe})){RAROS_C=null;toast('Marcado como revisado ✓',2500);render()}}}
   else if(a==='printcard'){try{const el=t.closest('.card').cloneNode(true);el.querySelectorAll('.noprint,.bar2,label.chk,details').forEach(x=>x.remove());printHtml(t.dataset.title||'Informe',el.innerHTML)}catch(e){window.print()}}
-  else if(a==='alqxl'){if(!window.XLSX)return toast('No se pudo cargar el generador de Excel.');const d=alqRows(false),w=XLSX.utils.json_to_sheet(d);w['!cols']=Object.keys(d[0]).map(c=>({wch:Math.max(16,c.length+2)}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,w,'Alquileres');XLSX.writeFile(wb,'alquileres.xlsx')}
-  else if(a==='alqpr'){try{printHtml('Alquileres',tbl(alqRows(true)))}catch(e){window.print()}}
+  else if(a==='alqxl'){if(!window.XLSX)return toast('No se pudo cargar el generador de Excel.');const d=alqRows(false),w=XLSX.utils.json_to_sheet(d);w['!cols']=Object.keys(d[0]).map(c=>({wch:Math.max(16,c.length+2)}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,w,'Alquileres');XLSX.writeFile(wb,'alquileres-'+alqDatos().m+'.xlsx')}
+  else if(a==='alqpr'){try{printHtml('Alquileres · '+alqDatos().mesTxt,tbl(alqRows(true)))}catch(e){window.print()}}
   else if(a==='delinm'){const key='delinm'+dlg.id;if(ARM!==key){ARM=key;t.textContent='Hacé clic otra vez para confirmar';return}ARM=null;const ok=await w(async()=>{await DB.doc('propiedades/'+dlg.id).delete();return true});if(ok){$('#dlg').close();toast('Inmueble eliminado')}}
   else if(a==='prop'){if(String(getSelection()).trim())return;selProp=t.dataset.id;view='prop';render()}
   else if(a==='rep'){if(String(getSelection()).trim())return;openDlg({type:'rep',id:t.dataset.id})}
