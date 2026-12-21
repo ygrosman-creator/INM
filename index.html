@@ -539,7 +539,7 @@ function vPagos(){
 }
 const fd=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
 const my=d=>d?MESES[+String(d).slice(5,7)-1]+' '+String(d).slice(0,4):'';
-const OPC_EXTRA={vinculo:['Autoridades']},OPC_ALFA=['etiqueta','forma_pago','vinculo'];
+const OPC_EXTRA={vinculo:['Autoridades']},OPC_ALFA=['etiqueta','forma_pago','vinculo','tipo_documento'];
 const OPC=l=>{const b=S.opc.filter(o=>o.lista===l).map(o=>o),lo=new Set(b.map(o=>String(o.valor).toLowerCase()));(OPC_EXTRA[l]||[]).forEach(x=>{if(!lo.has(x.toLowerCase()))b.push({valor:x,orden:0})});const ot=x=>/^otros?$/i.test(String(x).trim())?1:0;return b.sort((a,c)=>OPC_ALFA.includes(l)?ot(a.valor)-ot(c.valor)||String(a.valor).localeCompare(String(c.valor),'es',{sensitivity:'base',numeric:true}):(a.orden||0)-(c.orden||0)).map(o=>o.valor)};
 const tg=p=>p.etiquetas||[];
 const DEL=(c,id,txt='Eliminar')=>`<button class="btn x" data-act="delc" data-c="${c}" data-id="${id}">${ARM==='delc'+id?'¿Seguro?':txt}</button>`;
