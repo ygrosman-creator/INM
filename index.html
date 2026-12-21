@@ -1477,7 +1477,7 @@ function buildInf(){
     if(g.has('legal')){const n=S.nov.filter(n=>n.inmueble===p.id).sort(novOrd)[0];o['Última nota legal (fecha)']=n?fd(n.fecha):'';o['Última nota legal']=n?String(n.texto||'').slice(0,300):''}
     if(g.has('usucapion')){o['Año en que se puede hacer la usucapión']=anioUsu(p)||'';o['Notas judiciales']=S.nov.filter(n=>n.inmueble===p.id).sort(novOrd).map(n=>fd(n.fecha)+': '+(n.texto||'')).join('\n')}
     if(g.has('comodato')){const v=p.comodato_vence;o['Vencimiento del comodato']=p.comodato_sin_vencimiento?'Sin vencimiento':v?fd(v):'';o['Estado del comodato']=p.comodato_sin_vencimiento?'Vigente':v?(v<t?'Vencido':'Vigente'):'Sin fecha'}
-    if(g.has('personas'))o['Personas vinculadas']=S.vin.filter(v=>v.inmueble===p.id&&!(g.has('alquiler')&&/inquilin/i.test(v.vinculo||''))).map(v=>(v.vinculo?v.vinculo+': ':'')+((by(S.per,v.persona)||{}).nombre||'')).join(' | ');
+    if(g.has('personas')&&!g.has('alquiler'))o['Personas vinculadas']=S.vin.filter(v=>v.inmueble===p.id&&!(g.has('alquiler')&&/inquilin/i.test(v.vinculo||''))).map(v=>(v.vinculo?v.vinculo+': ':'')+((by(S.per,v.persona)||{}).nombre||'')).join(' | ');
     o._a=anioVenta(p)||0;o._f=p.fecha_venta||'';o._u=anioUsu(p)||9999;o._c=p.comodato_sin_vencimiento?'9999-12-30':p.comodato_vence||'9999-12-31';return o});
   if(g.has('venta')&&(INF.sub||INF.tg.has('VENDIDO')||INF.av))rows.sort((a,b)=>b._a-a._a||String(b._f).localeCompare(String(a._f))||String(a['Dirección']).localeCompare(String(b['Dirección'])));
   if(g.has('usucapion')&&!g.has('venta'))rows.sort((a,b)=>a._u-b._u||String(a['Dirección']).localeCompare(String(b['Dirección'])));
@@ -1535,7 +1535,7 @@ function vInf(){
   const cy=new Date().getFullYear(),y=INF.ay||String(cy),locs=[...new Set(S.prop.map(p=>p.localidad).filter(Boolean))].sort(),tipos=[...new Set(S.prop.map(p=>p.tipo).filter(Boolean))].sort(),anios=[...new Set(S.prop.map(anioVenta).filter(Boolean))].sort((a,b)=>b-a).map(String);
   const aniosI=[...new Set(S.prop.map(p=>p.fecha_ingreso?String(p.fecha_ingreso).slice(0,4):null).filter(Boolean))].sort((a,b)=>b-a);
   INF.prev=buildInf();const ncol=INF.prev.length?Object.keys(INF.prev[0]).length:0;
-  const IG=([k,t])=>{const on=INF.g.has(k),[tit,...r]=t.split(':');
+  const IG=([k,t])=>{if(k==='personas'&&INF.g.has('alquiler'))return`<div class="igc" style="opacity:.55" title="En el informe de alquileres no se muestran las personas vinculadas: el inquilino ya figura en la columna Inquilino"><label class="chk"><input type="checkbox" disabled> <span><b>Personas</b><small>No se muestra junto con Alquiler (el inquilino ya figura)</small></span></label></div>`;const on=INF.g.has(k),[tit,...r]=t.split(':');
     const extra=k==='impuestos'?`<select data-inf="ay" class="infsel" ${on?'':'disabled'} title="Año de los impuestos">${opts([cy-1,cy,cy+1].map(String),y)}</select><select data-inf="im" class="infsel imes" ${on?'':'disabled'} title="Mes de los impuestos">${opts(MESES.map((m,i)=>[String(i+1).padStart(2,'0'),m]),INF.im,'Todo el año')}</select>`:k==='venta'?`<label class="chk ichk2${on?'':' off'}"><input type="checkbox" data-infchk="sub" ${INF.sub?'checked':''} ${on?'':'disabled'}> Subtotales por año</label>`:'';
     return`<div class="igc${on?' on':''}"><label class="chk"><input type="checkbox" data-ig="${k}" ${on?'checked':''}> <span><b>${esc(tit)}</b>${r.length?`<small>${esc(r.join(':').trim())}</small>`:''}</span></label>${extra}</div>`};
   return`${rapidos()}
