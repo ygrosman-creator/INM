@@ -735,9 +735,18 @@ function fAlq(p){
   <div class="mut">Índices de actualización: IPC en <a href="https://www.indec.gob.ar" target="_blank" rel="noopener">INDEC</a> · ICL en <a href="https://www.bcra.gob.ar" target="_blank" rel="noopener">BCRA</a> (Principales variables).</div>`+(cs.length?cs.map(conCard).join('')+`<h2>Historial de alquileres <span class="mut" style="font-size:13px;text-transform:none;letter-spacing:0">· ${cs.length} contrato${cs.length===1?'':'s'}</span></h2>${histAlq(cs,'inm')}`:'<div class="empty">Este inmueble no tiene contratos cargados.</div>');
 }
 const proxVto=i=>{const t=today();return S.ipe.filter(x=>x.impuesto===i.id&&x.vencimiento&&x.vencimiento>=t&&!x.pagado).map(x=>x.vencimiento).sort()[0]||null};
+// Débito Francés y T.C.: se pagan solos el día del vencimiento, así que la fecha de pago es la de vencimiento
+const pagoAuto=i=>/^(DEBITOS? FRANCES|T\.\s?C\.?)$/.test(String((i||{}).forma_pago||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase());
+// Qué fecha de pago guardar junto con el cambio (undefined = no tocarla). Una fecha distinta puesta a mano se respeta.
+function fPagoAuto(imp,per,f,v){
+  if(!(f==='vencimiento'||(f==='pagado'&&v))||!pagoAuto(by(S.imp,imp)))return;
+  const d=z=>String(z||'').slice(0,10),x=S.ipe.find(z=>z.impuesto===imp&&d(z.periodo)===d(per))||{},fp=d(x.fecha_pago),vt=d(x.vencimiento);
+  if(f==='pagado')return !fp&&vt?vt:undefined;
+  return !fp||fp===vt?(v||null):undefined;
+}
 function fImp(p){
   const is=S.imp.filter(i=>i.inmueble===p.id).sort((a,b)=>String(a.concepto).localeCompare(String(b.concepto)));
-  return`<div class="bar2" style="margin-top:8px"><button class="btn" data-act="addimp">+ Impuesto</button></div>`+(is.length?`<div class="wrap"><table style="min-width:640px"><tr><th>Impuesto</th><th>Nº de cliente</th><th>Forma de pago</th><th>Próximo vencimiento</th></tr>${is.map(i=>`<tr class="row" data-act="impd" data-id="${i.id}"><td><b>${esc(i.concepto||'')}</b><div class="mut">${esc(i.tipo||'')}</div></td><td>${esc(i.nro_cliente||'')}</td><td>${esc(i.forma_pago||'')}</td><td>${fd(proxVto(i))}</td></tr>`).join('')}</table></div>`:'<div class="empty">Este inmueble no tiene impuestos cargados.</div>');
+  return`<div class="bar2" style="margin-top:8px"><button class="btn" data-act="addimp">+ Impuesto</button></div>`+(is.length?`<div class="wrap"><table style="min-width:600px"><tr><th>Impuesto</th><th>Nº de cliente</th><th>Forma de pago</th><th>Próximo vencimiento</th><th>Notas</th></tr>${is.map(i=>`<tr class="row" data-act="impd" data-id="${i.id}"><td><b>${esc(i.concepto||'')}</b><div class="mut">${esc(i.tipo||'')}</div></td><td>${esc(i.nro_cliente||'')}</td><td>${esc(i.forma_pago||'')}</td><td>${fd(proxVto(i))}</td><td style="white-space:pre-wrap;overflow-wrap:anywhere;min-width:150px">${esc(i.notas||'')}</td></tr>`).join('')}</table></div>`:'<div class="empty">Este inmueble no tiene impuestos cargados.</div>');
 }
 function fLlaves(p){
   const ks=S.llv.filter(k=>k.inmueble===p.id).sort((a,b)=>(a.numero||0)-(b.numero||0));
@@ -1919,13 +1928,15 @@ document.addEventListener('change',async ev=>{
   const v=t.type==='checkbox'?t.checked:t.dataset.int!==undefined?(t.value.trim()===''?null:(parseInt(t.value.replace(/\D/g,''))||null)):t.dataset.num?(t.value.trim()===''?null:num(t.value)):t.value;
   // Al cargar el importe de un impuesto: si es 5 veces o más lo habitual, avisar (se guarda igual)
   if(c==='ipe'&&f==='importe'&&+v>0&&String(t.dataset.per||'')>=RAROS_DESDE){const md=impMed(t.dataset.imp,id);if(md>0&&+v>=5*md)setTimeout(()=>toast(`⚠ Ojo: ${fmt(v)} es ${fnum(Math.round(v/md))} veces lo habitual de este impuesto (${fmt(md)}). ¿Falta la coma de los centavos o hay un cero de más? Si está bien, marcalo como revisado en Impuestos.`,12000),1700)}
-  if(id==='new'){const ok=await w(async()=>{await DB.collection(COL[c]).upsert({impuesto:t.dataset.imp,periodo:t.dataset.per,[f]:v},'impuesto,periodo');return true});if(ok)toast('Guardado ✓',1600);return}
+  const fpA=c==='ipe'?fPagoAuto(t.dataset.imp,t.dataset.per,f,v):undefined,extra=fpA===undefined?{}:{fecha_pago:fpA};
+  const verFp=()=>{if(fpA===undefined)return;const e=t.closest('tr')&&t.closest('tr').querySelector('[data-c="ipe"][data-f="fecha_pago"]');if(e)e.value=fpA||''};
+  if(id==='new'){const ok=await w(async()=>{await DB.collection(COL[c]).upsert({impuesto:t.dataset.imp,periodo:t.dataset.per,[f]:v,...extra},'impuesto,periodo');return true});if(ok){verFp();toast('Guardado ✓',1600)}return}
   if(!id){toast('Primero agregá la persona (botón + Persona) o el dato.');return}
   if(c==='prop'&&f==='situacion_legal')return upd('prop',id,{situacion_legal:v,legal_actualizado:new Date().toISOString()});
   if(c==='pre'&&f==='estado'&&v==='Aprobado')return aprobar(id);
   if(c==='pag'&&f==='monto'&&r){const o=by(S.pag,id),a=aprobado(r);if(a>0&&paidAll(r)-(+o.monto||0)+(v||0)>a)toast('El total pagado supera el importe aprobado: requiere aprobación adicional.')}
   const montoAnt=c==='con'&&f==='monto'?(by(S.con,id)||{}).monto:undefined;
-  const okU=await upd(c,id,{[f]:v});let msg='Guardado ✓';
+  const okU=await upd(c,id,{[f]:v,...extra});if(okU)verFp();let msg='Guardado ✓';
   if(okU&&c==='con'&&f==='monto'&&v!=null&&+v!==+montoAnt){MPEND.set(id,montoAnt);if(DRAW[(dlg||{}).type])DRAW[dlg.type]()}
   if(okU&&c==='cpa'&&(f==='importe'||f==='pagado')){const y=by(S.cpa,id);if(y&&String(y.periodo).slice(0,7)===today().slice(0,7)&&+y.importe>0){const con=by(S.con,y.contrato);if(con&&+con.monto!==+y.importe){const ant=con.monto,ok2=await upd('con',con.id,{monto:+y.importe});if(ok2){msg='Alquiler actual actualizado a '+fnum(y.importe);MPEND.set(con.id,ant);if(DRAW[(dlg||{}).type])DRAW[dlg.type]()}}}}
   if(okU&&(t.type==='checkbox'||msg!=='Guardado ✓'))toast(msg,2200);
